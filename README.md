@@ -8,7 +8,7 @@
 在真正的 Minecraft 客戶端（Fabric）裡提供 MCP 服務，讓 AI（Claude Code、Codex CLI、Gemini CLI 等）以真實玩家的身分驗收插件。工具名稱與參數沿用 [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy)，同一份驗收劇本兩邊都能跑；另外提供 TestDummy 做不到的功能，例如截圖。
 
 - 支援版本：Minecraft **26.3**、Fabric Loader 0.20.1 以上、Fabric API。伺服器版本不同時由伺服器端的 ViaVersion 處理。
-- 建議同時安裝 [No Chat Reports](https://modrinth.com/mod/no-chat-reports)（開發用客戶端已預裝）。
+- 內嵌 [No Chat Reports](https://modrinth.com/mod/no-chat-reports)（WTFPL，Jar-in-Jar）：不送出聊天簽章、關閉遙測。已自行安裝 No Chat Reports 時，Fabric Loader 會改用版本較新的那份（版本相同時用你自己裝的），不會重複載入。
 - 預設以背景模式執行：視窗失焦或最小化時不會跳出暫停畫面、不會鎖住滑鼠、沒有聲音，也不顯示右上角提示（成就、教學、配方、系統提示；內容仍記進訊息紀錄）。
 - 帳號由你的啟動器處理，模組不接觸任何帳號憑證。
 

@@ -8,6 +8,7 @@
   "license": "AGPL-3.0-or-later",
   "environment": "client",
   "mixins": ["abmpt-advanceddummy.mixins.json"],
+  "jars": [{ "file": "META-INF/jars/${ncr.file}" }],
   "entrypoints": {
     "client": ["net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient"]
   },

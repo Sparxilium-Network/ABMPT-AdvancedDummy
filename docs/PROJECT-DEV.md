@@ -49,7 +49,7 @@ java tools/McDevSetup.java 26.3           # 第一次：下載客戶端與函式
 mvn package                                # 編譯、單元測試，輸出 target/abmpt-advanceddummy-<版本>.jar
 ```
 
-`pom.xml` 以 `provided` 引用 `.mc/repo` 裡的 `com.mojang:minecraft-client`（`McDevSetup` 產生的 pom 列出所有函式庫）、Fabric Loader 與用到的 Fabric API 模組。Fabric API 的整合包 `fabric-api` 不能當 Maven 相依（其中的 `fabric-api-deprecated` 在 Maven 上找不到），所以只列出個別模組；新增用到的模組時，版本從 `fabric-api-<版本>.pom` 查。
+`pom.xml` 以 `provided` 引用 `.mc/repo` 裡的 `com.mojang:minecraft-client`（`McDevSetup` 產生的 pom 列出所有函式庫）、Fabric Loader 與用到的 Fabric API 模組。No Chat Reports 以 Jar-in-Jar 內嵌：`maven-antrun-plugin` 在 `process-resources` 從 Modrinth 下載固定版本到 `.mc/jij/`，檢查 SHA-512（不符時建置失敗），再複製到 `META-INF/jars/`；`fabric.mod.json` 的 `jars` 指向它。Fabric API 的整合包 `fabric-api` 不能當 Maven 相依（其中的 `fabric-api-deprecated` 在 Maven 上找不到），所以只列出個別模組；新增用到的模組時，版本從 `fabric-api-<版本>.pom` 查。
 
 ## 開發用客戶端
 
@@ -59,9 +59,9 @@ java tools/McDevSetup.java 26.3 --assets   # 第一次：另外下載 assets（�
 .\tools\run-client.ps1 -Username Foo -Server 127.0.0.1:25565 -SkipBuild
 ```
 
-腳本以 Knot（`KnotClient`）直接啟動，取代 Loom 的 `runClient`；遊戲目錄是 `run/`，本模組、Fabric API 與 No Chat Reports（固定版本、SHA-512 檢查）放進 `run/mods/`。token 在 `run/config/abmpt-advanceddummy/token`。
+腳本以 Knot（`KnotClient`）直接啟動，取代 Loom 的 `runClient`；遊戲目錄是 `run/`，本模組與 Fabric API 放進 `run/mods/`（No Chat Reports 已內嵌在本模組）。token 在 `run/config/abmpt-advanceddummy/token`。
 
-更換 Minecraft 或 Fabric 版本時，要同時改 `pom.xml`（含 Fabric API 各模組版本）、`tools/dev-client/pom.xml`（Loader 的 libraries 版本見 `maven.fabricmc.net` 上的 `fabric-loader-<版本>.json`）、`tools/run-client.ps1`（Fabric API、No Chat Reports）、`tools/McDevSetup.java` 的預設版本。小版本之間 Minecraft 的 API 也會改名（例如 26.4 把 `FormattedText.visit(consumer, style)` 改名為 `visitUnbounded`）。
+更換 Minecraft 或 Fabric 版本時，要同時改 `pom.xml`（含 Fabric API 各模組版本）、`tools/dev-client/pom.xml`（Loader 的 libraries 版本見 `maven.fabricmc.net` 上的 `fabric-loader-<版本>.json`）、`tools/run-client.ps1`（Fabric API）、`pom.xml` 的 `ncr.file`／`ncr.url`／`ncr.sha512`（No Chat Reports）、`tools/McDevSetup.java` 的預設版本。小版本之間 Minecraft 的 API 也會改名（例如 26.4 把 `FormattedText.visit(consumer, style)` 改名為 `visitUnbounded`）。
 
 ## 授權
 

@@ -6,8 +6,8 @@
 # 用法：
 #   .\tools\run-client.ps1 [-Username AdvDummy] [-Server host:port] [-SkipBuild]
 #
-# 遊戲目錄是 run/（不進版本控制）。模組放在 run/mods：本模組與 Fabric API 由本腳本更新，
-# No Chat Reports 也由本腳本下載（固定版本、SHA-512 檢查）；其他模組可以自行放進去。
+# 遊戲目錄是 run/（不進版本控制）。模組放在 run/mods：本模組與 Fabric API 由本腳本更新；
+# No Chat Reports 已內嵌在本模組（Jar-in-Jar）。其他模組可以自行放進去。
 
 param(
     [string]$Username = "AdvDummy",
@@ -39,19 +39,6 @@ Get-ChildItem $Mods -Filter "abmpt-advanceddummy-*.jar" | Remove-Item -Force
 Copy-Item (Get-ChildItem "target" -Filter "abmpt-advanceddummy-*.jar" | Where-Object { $_.Name -notlike "*sources*" } | Select-Object -First 1).FullName $Mods
 mvn -q dependency:copy "-Dartifact=$FabricApi" "-DoutputDirectory=$Mods" -f tools/dev-client/pom.xml
 if ($LASTEXITCODE -ne 0) { throw "Fabric API download failed" }
-
-# No Chat Reports（Modrinth，固定版本並檢查 SHA-512）
-$Ncr = Join-Path $Mods "NoChatReports-FABRIC-MC26.3-v2.21.3.jar"
-$NcrUrl = "https://cdn.modrinth.com/data/qQyHxfxd/versions/e3GIS0Ep/NoChatReports-FABRIC-MC26.3-v2.21.3.jar"
-$NcrSha512 = "bf0730ff3a9119c4addc97ac09aeda6f14a4c69d477a4f8fcec6cda178bdd1c438b2b165d064e1d0dc1a97ed2de6d1cf791f67446b66bd24544b95acdbf5d0b8"
-if (-not (Test-Path $Ncr) -or (Get-FileHash $Ncr -Algorithm SHA512).Hash.ToLower() -ne $NcrSha512) {
-    Invoke-WebRequest $NcrUrl -OutFile "$Ncr.part"
-    if ((Get-FileHash "$Ncr.part" -Algorithm SHA512).Hash.ToLower() -ne $NcrSha512) {
-        Remove-Item "$Ncr.part"
-        throw "No Chat Reports SHA-512 mismatch"
-    }
-    Move-Item -Force "$Ncr.part" $Ncr
-}
 
 # 執行期 classpath（Fabric Loader + Minecraft + 函式庫，含目前平台的原生函式庫）
 $CpFile = Join-Path $Root "target/dev-client-classpath.txt"

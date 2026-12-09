@@ -11,7 +11,7 @@
 - `interact-block` 照真人：先轉頭看向目標、等 150 ms 讓朝向送出，再右鍵；先用射線（OUTLINE）檢查視線，被擋住時回報擋住的方塊，不送封包。
 - 背景模式（使用者要求）：最小化／失焦不出現暫停畫面、不搶滑鼠、不發出聲音。以 mixin 在記憶體中生效，不改 options.txt；`config.properties` 的 `backgroundMode` 可關閉。最小化時遊戲不繪製畫面，截圖會回錯誤（還原到背景、沒有焦點時可以截）。
 - 右上角提示（toast）：使用者選擇自己做而不用外部模組（候選是 Toast Remover，MIT）。理由：插件可能用成就提示顯示訊息，所以一律記成 `event`（`toast [類型] 標題: 內容`，不新增訊息類型，維持與 TestDummy 一致）；背景模式下不顯示。
-- No Chat Reports（使用者要求預裝）：目前只放在開發用客戶端（`tools/run-client.ps1` 從 Modrinth 下載固定版本 Fabric-MC26.3-v2.21.3，SHA-512 檢查），沒有用 jar-in-jar 打包進模組；要不要打包待使用者決定。授權 WTFPL。
+- No Chat Reports：2026-12-09 使用者決定以 Jar-in-Jar 內嵌，重點是關閉遙測與不必要的連線。授權 WTFPL（可自由重新散布）。固定版本 Fabric-MC26.3-v2.21.3，建置時從 Modrinth 下載並檢查 SHA-512（jar 不進 git）。檢查過 jar：本身沒有任何網路連線（只有在 GUI 開啟 wiki 連結），預設 `disableTelemetry: true`（讓遙測 session 變成 DISABLED）、不送 profile 公鑰、`defaultSigningMode: PROMPT`。使用者自己也裝了 NCR 時，Fabric Loader（`ModPrioSorter`）先比版本、版本相同時選最上層的那份，實測只載入一份。NCR 依賴完整的 `fabric-api`。
 - 帳號由啟動器處理，模組不碰憑證。開發用客戶端固定用離線帳號。
 - 專案資訊：AGPL-3.0-or-later、package `net.sparxilium.abmpt.advanceddummy`、mod id `abmpt-advanceddummy`、作者 Sparxilium Network。MCP 預設埠 3410（TestDummy 是 3400）。
 - 網路：只綁 127.0.0.1（使用者：之後再談區網）。
