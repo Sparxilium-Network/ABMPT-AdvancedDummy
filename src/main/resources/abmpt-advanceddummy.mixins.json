@@ -6,7 +6,11 @@
   "client": [
     "MinecraftMixin",
     "MouseHandlerMixin",
-    "SoundEngineMixin"
+    "SoundEngineMixin",
+    "ToastManagerMixin",
+    "SystemToastAccessor",
+    "TutorialToastAccessor",
+    "AdvancementToastAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

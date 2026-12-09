@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.sparxilium.abmpt.advanceddummy.game.ChatCapture;
 import net.sparxilium.abmpt.advanceddummy.game.MessageLog;
+import net.sparxilium.abmpt.advanceddummy.game.ToastCapture;
 import net.sparxilium.abmpt.advanceddummy.mcp.HttpGuard;
 import net.sparxilium.abmpt.advanceddummy.mcp.McpHttpServer;
 import net.sparxilium.abmpt.advanceddummy.mcp.McpProtocol;
@@ -47,6 +48,7 @@ public final class AdvancedDummyClient implements ClientModInitializer {
         BackgroundMode.set(config.backgroundMode());
         MessageLog log = new MessageLog(500);
         new ChatCapture(log).register();
+        ToastCapture.init(log);
 
         McpProtocol protocol = new McpProtocol("ABMPT-AdvancedDummy", version, INSTRUCTIONS, LOG::warn);
         new StatusTools(log).register(protocol);

@@ -9,6 +9,7 @@
 - 工具名稱與參數沿用 TestDummy，`bot` 參數接受但忽略；`bot-create` 改為 `connect`。正規表示式是 Java 語法。POC 範圍：bot-status、connect/disconnect/reconnect、send-chat、run-command、read-chat、wait-for-message、list-inventory、get-window、click-window、close-window、interact-block（為了驗證 GUI 而加）、screenshot。`format: tagged`、`click-chat`、`get-hud`、其他互動工具之後再擴充。
 - `interact-block` 照真人：先轉頭看向目標、等 150 ms 讓朝向送出，再右鍵；先用射線（OUTLINE）檢查視線，被擋住時回報擋住的方塊，不送封包。
 - 背景模式（使用者要求）：最小化／失焦不出現暫停畫面、不搶滑鼠、不發出聲音。以 mixin 在記憶體中生效，不改 options.txt；`config.properties` 的 `backgroundMode` 可關閉。最小化時遊戲不繪製畫面，截圖會回錯誤（還原到背景、沒有焦點時可以截）。
+- 右上角提示（toast）：使用者選擇自己做而不用外部模組（候選是 Toast Remover，MIT）。理由：插件可能用成就提示顯示訊息，所以一律記成 `event`（`toast [類型] 標題: 內容`，不新增訊息類型，維持與 TestDummy 一致）；背景模式下不顯示。
 - No Chat Reports（使用者要求預裝）：目前只放在開發用客戶端（`tools/run-client.ps1` 從 Modrinth 下載固定版本 Fabric-MC26.3-v2.21.3，SHA-512 檢查），沒有用 jar-in-jar 打包進模組；要不要打包待使用者決定。授權 WTFPL。
 - 帳號由啟動器處理，模組不碰憑證。開發用客戶端固定用離線帳號。
 - 專案資訊：AGPL-3.0-or-later、package `net.sparxilium.abmpt.advanceddummy`、mod id `abmpt-advanceddummy`、作者 Sparxilium Network。MCP 預設埠 3410（TestDummy 是 3400）。

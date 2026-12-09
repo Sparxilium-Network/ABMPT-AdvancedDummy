@@ -10,7 +10,7 @@
 
 - **錯誤**：失敗時回傳 `isError: true`，內容以 `Error:` 開頭。
 - **正規表示式**：`match`／`expect` 使用 **Java** 正規表示式（TestDummy 是 JavaScript，一般寫法相同），比對去掉顏色後的純文字。
-- **訊息紀錄**：最多 500 筆，類型 `chat`、`system`、`actionbar`、`title`、`subtitle`、`event`（spawn、disconnected、death、respawn、kick）。`send-chat`／`run-command` 回傳的 `cursor` 可以當作 `sinceId`。
+- **訊息紀錄**：最多 500 筆，類型 `chat`、`system`、`actionbar`、`title`、`subtitle`、`event`（spawn、disconnected、death、respawn、kick，以及右上角提示 `toast [advancement/task] 標題: 說明`、`toast [tutorial] ...`、`toast [recipe] ...`、`toast [system] ...`）。`send-chat`／`run-command` 回傳的 `cursor` 可以當作 `sinceId`。
 - **按鈕**：有點擊、懸停或 insertion 的訊息，會在下方列出 `button [n] "文字" run_command /x (hover: ...)`。
 - **尚未支援**：`format: tagged`、`click-chat`、`get-hud`、`interact-block` 以外的物品／方塊／實體／交易等互動工具（POC 之後再擴充）。
 

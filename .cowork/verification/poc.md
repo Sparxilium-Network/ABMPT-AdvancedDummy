@@ -21,6 +21,9 @@
   - `screenshot`：視窗沒有焦點時可截圖（含 GUI）；最小化時回傳錯誤。
 - 背景模式：在世界中取得焦點時 `mouseGrabbed: false`；以 `ShowWindow(SW_MINIMIZE)` 最小化後 `screen: none`（沒有暫停畫面），`run-command` 照常；以 `SW_SHOWNOACTIVATE` 還原到背景後可截圖。mixin（`defaultRequire: 1`）都套用成功，log 沒有錯誤。
 
+## 右上角提示
+- 背景模式下 `/advancement grant`、`/recipe give`、進服時的教學與「聊天訊息無法驗證」系統提示都沒有顯示（截圖確認），並記成 `event`：`toast [advancement/task] Stone Age: Mine Stone with your new Pickaxe`、`toast [recipe] New recipes unlocked`、`toast [tutorial] Social Interactions Press P to open`、`toast [system] Chat messages can't be verified: ...`。
+
 ## 未驗證
 - 靜音只確認 mixin 套用成功，沒有實際聽輸出。
 - 視窗第一次開啟時仍會取得焦點（作業系統行為，背景模式沒有處理）。
