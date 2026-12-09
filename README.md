@@ -21,12 +21,14 @@
 
 ## 設定 AI 用戶端
 
-MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 驗證。Claude Code 的 `.mcp.json` 範例：
+MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 驗證。token 的格式是 `abmpt-advanced_` 加上 64 個十六進位字元（較早版本產生的純十六進位 token 仍然有效）。
+
+最簡單的做法：遊戲內「選項 → ABMPT-AdvancedDummy…」按「複製 MCP 設定」，會把含 token 的整段設定複製到剪貼簿，貼進 `.mcp.json` 的 `mcpServers`。或者自己寫，把 token 放在環境變數：
 
 ```json
 {
   "mcpServers": {
-    "advanceddummy": {
+    "abmpt-advanced": {
       "type": "http",
       "url": "http://127.0.0.1:3410/mcp",
       "headers": { "Authorization": "Bearer ${ABMPT_ADVANCEDDUMMY_TOKEN}" }
@@ -35,12 +37,17 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 }
 ```
 
-token 請放在環境變數，不要寫進會進版本控制的檔案。
+含 token 的檔案不要提交到版本控制（`.mcp.json` 請加進 `.gitignore`）。
 
-`config/abmpt-advanceddummy/config.properties`：
+### 遊戲內設定
+
+「選項」畫面最下面的「ABMPT-AdvancedDummy…」：MCP 狀態（執行中的位址，或埠被占用等原因）、MCP 開關與埠號、複製 MCP 設定、背景模式、封鎖 Mojang 服務。MCP 與背景模式按「套用」或「完成」當場生效；封鎖 Mojang 服務要重新啟動遊戲。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
+
+設定存在 `config/abmpt-advanceddummy/config.properties`：
 
 | 設定 | 預設 | 說明 |
 |---|---|---|
+| `mcpEnabled` | `true` | 是否啟動 MCP 服務 |
 | `port` | `3410` | MCP 埠號（只綁定 127.0.0.1） |
 | `backgroundMode` | `true` | 失焦／最小化時不暫停、不鎖滑鼠、靜音 |
 

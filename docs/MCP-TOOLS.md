@@ -52,7 +52,7 @@
 | `trade` | `id`／`name`／`type`、`tradeIndex`、`times`、`keepOpen`、`format` | 和村民、流浪商人或已開啟的交易視窗交易。沒有 `tradeIndex` 時列出報價；有時交易 `times` 次（像點選報價後拿走結果），回傳背包變化。 |
 | `fish` | `x`、`y`、`z`、`timeoutMs`（預設 45000） | 拋竿（需要時先拿起釣竿），浮標下沉時收竿。回傳獲得的物品；沒撿到時列出地上的漁獲。 |
 | `get-screen` | `format` | **TestDummy 沒有的功能。** 把目前的畫面（不是容器）讀成文字：類型、標題，再依序列出元件與編號：文字、按鈕（標示不能按的）、輸入框與內容、勾選框、滑桿、循環按鈕、物品。支援伺服器 Dialog（26.x `/dialog`：內容、輸入欄、動作按鈕）、鐵砧改名欄、確認畫面、斷線畫面（踢出原因）、死亡畫面（死因與重生）、書本（所有頁）、聊天簽章提示、標題與暫停選單。 |
-| `click-screen` | `index` 或 `label`、`waitMs`（預設 500）、`format` | **TestDummy 沒有的功能。** 按下畫面上的按鈕（Dialog 動作、確認／取消、重生、回到伺服器列表）。回傳之後的畫面與收到的訊息。 |
+| `click-screen` | `index` 或 `label`、`waitMs`（預設 500）、`format` | **TestDummy 沒有的功能。** 按下畫面上的按鈕（Dialog 動作、確認／取消、重生、回到伺服器列表）。回傳之後的畫面與收到的訊息。本模組的設定畫面只給使用者操作，`click-screen`／`fill-screen` 會拒絕。 |
 | `fill-screen` | `index` 或 `label`（畫面上只有一個同類元件時可省略）、`text`／`checked`／`value`（滑桿 0–1）／`option`（循環按鈕）、`waitMs`、`format` | **TestDummy 沒有的功能。** 填寫畫面上的輸入：Dialog 的文字、勾選、數值範圍、選項，鐵砧改名欄（伺服器會像打字一樣收到）。`label` 也會比對元件前面的文字。超過長度限制時回錯誤。 |
 | `read-book` | `slot`（預設手上的書）、`format` | **TestDummy 沒有的功能。** 不打開就讀成書或書與羽毛筆：標題、作者、世代、每一頁的文字。畫面上打開的書（講台、插件）用 `get-screen`。 |
 | `edit-book` | `pages`（最多 100 頁、每頁 1024 字）、`title`（最多 32 字，簽名）、`waitMs`、`format` | **TestDummy 沒有的功能。** 書寫主手或副手的書與羽毛筆（像在書本畫面打字後按完成）；有 `title` 時簽名成成書。回傳之後的書。 |

@@ -7,8 +7,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.sparxilium.abmpt.advanceddummy.game.ChatCapture;
 import net.sparxilium.abmpt.advanceddummy.game.MessageLog;
 import net.sparxilium.abmpt.advanceddummy.game.ToastCapture;
-import net.sparxilium.abmpt.advanceddummy.mcp.HttpGuard;
-import net.sparxilium.abmpt.advanceddummy.mcp.McpHttpServer;
 import net.sparxilium.abmpt.advanceddummy.mcp.McpProtocol;
 import net.sparxilium.abmpt.advanceddummy.tools.BlockTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ChatTools;
@@ -43,8 +41,6 @@ public final class AdvancedDummyClient implements ClientModInitializer {
             long distances). Reach and line of sight are those of a real player. format: "tagged" shows colors as tags.
             Regular expressions are Java syntax and match plain text.""";
 
-    private McpHttpServer server;
-
     @Override
     public void onInitializeClient() {
         String version = FabricLoader.getInstance().getModContainer(MOD_ID)
@@ -78,17 +74,8 @@ public final class AdvancedDummyClient implements ClientModInitializer {
         new MoveTools(log).register(protocol);
         new ScreenshotTool().register(protocol);
 
-        server = new McpHttpServer(protocol, new HttpGuard(config.token(), config.port()), config.port(), LOG::warn);
-        try {
-            server.start();
-            LOG.info("MCP server listening on http://127.0.0.1:{}/mcp (token in {})", config.port(), config.tokenFile());
-        } catch (Exception e) {
-            LOG.error("Failed to start MCP server on 127.0.0.1:{}", config.port(), e);
-            server = null;
-            return;
-        }
-        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
-            if (server != null) server.stop();
-        });
+        McpService mcp = McpService.init(protocol, FabricLoader.getInstance().getConfigDir().resolve(MOD_ID), config, LOG);
+        mcp.start();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> mcp.stop());
     }
 }

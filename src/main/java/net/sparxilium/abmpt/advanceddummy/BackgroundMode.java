@@ -15,7 +15,7 @@ public final class BackgroundMode {
         return enabled;
     }
 
-    static void set(boolean value) {
+    public static void set(boolean value) {
         enabled = value;
     }
 }

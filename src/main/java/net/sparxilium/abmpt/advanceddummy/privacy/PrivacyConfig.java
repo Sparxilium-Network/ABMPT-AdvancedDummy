@@ -25,8 +25,31 @@ public final class PrivacyConfig {
         return enabled;
     }
 
+    /** 設定檔目前的值（遊戲內設定畫面改過、還沒重新啟動時會和 {@link #enabled()} 不同）。 */
+    public static boolean saved() {
+        return load();
+    }
+
+    /** 寫入設定檔，下次啟動遊戲生效。 */
+    public static void save(boolean blockMojangServices) throws IOException {
+        Path file = file();
+        Files.createDirectories(file.getParent());
+        Properties props = new Properties();
+        props.setProperty("blockMojangServices", Boolean.toString(blockMojangServices));
+        try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+            props.store(w, COMMENT);
+        }
+    }
+
+    private static final String COMMENT = "ABMPT-AdvancedDummy: block telemetry, Realms, friends, account properties, block list and early "
+            + "profile key requests to Mojang. Restart the game after changing.";
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("abmpt-advanceddummy").resolve("privacy.properties");
+    }
+
     private static boolean load() {
-        Path file = FabricLoader.getInstance().getConfigDir().resolve("abmpt-advanceddummy").resolve("privacy.properties");
+        Path file = file();
         Properties props = new Properties();
         try {
             if (Files.exists(file)) {
@@ -37,8 +60,7 @@ public final class PrivacyConfig {
                 Files.createDirectories(file.getParent());
                 props.setProperty("blockMojangServices", "true");
                 try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                    props.store(w, "ABMPT-AdvancedDummy: block telemetry, Realms, friends, account properties, block list and early "
-                            + "profile key requests to Mojang. Restart the game after changing.");
+                    props.store(w, COMMENT);
                 }
             }
         } catch (IOException e) {

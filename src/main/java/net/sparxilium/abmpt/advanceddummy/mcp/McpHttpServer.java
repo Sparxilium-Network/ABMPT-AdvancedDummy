@@ -87,8 +87,9 @@ public final class McpHttpServer {
     }
 
     public void stop() {
-        if (channel != null) channel.close();
-        if (group != null) group.shutdownGracefully();
+        // 等到監聽的 socket 關閉，讓設定畫面可以馬上用同一個埠重新啟動
+        if (channel != null) channel.close().syncUninterruptibly();
+        if (group != null) group.shutdownGracefully(0, 2, java.util.concurrent.TimeUnit.SECONDS).awaitUninterruptibly(5_000);
         workers.shutdownNow();
     }
 

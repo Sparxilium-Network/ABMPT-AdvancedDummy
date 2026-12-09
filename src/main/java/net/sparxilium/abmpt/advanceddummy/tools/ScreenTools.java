@@ -245,6 +245,10 @@ public final class ScreenTools {
     private static Screen requireScreen(Minecraft mc) throws ToolException {
         Screen s = mc.gui.screen();
         if (s == null) throw new ToolException("No screen open.");
+        // 安全：MCP、隱私設定只能由使用者自己改（不讓 AI 關掉服務、改埠號或關掉隱私保護）
+        if (s instanceof net.sparxilium.abmpt.advanceddummy.ui.SettingsScreen) {
+            throw new ToolException("The ABMPT-AdvancedDummy settings screen can only be changed by the user. Close it with close-window.");
+        }
         return s;
     }
 
