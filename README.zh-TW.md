@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/abmpt-advanceddummy/icon.png" alt="" width="96" align="right">
+
 # ABMPT-AdvancedDummy
 
 > 最後修改：2026-12-10 ｜ 基於 commit：4d659b7

@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/abmpt-advanceddummy/icon.png" alt="" width="96" align="right">
+
 # ABMPT-AdvancedDummy
 
 > Last modified: 2026-12-10 | Base commit: 4d659b7
