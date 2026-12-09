@@ -1,62 +1,64 @@
-# MCP 工具一覽
+# MCP Tools
 
-> 最後修改：2026-12-10 ｜ 基於 commit：57fbbf5
+> Last modified: 2026-12-10 | Base commit: 4d659b7
 
-服務在 `http://127.0.0.1:3410/mcp` 提供以下工具。名稱與參數盡量和 ABMPT-TestDummy 相同；所有工具都接受 `bot` 參數但會忽略（一個客戶端只有一個玩家）。
+English | [繁體中文](MCP-TOOLS.zh-TW.md)
 
-相關文件：[開發說明](PROJECT-DEV.md)。
+The server at `http://127.0.0.1:3410/mcp` provides the tools below. Names and parameters follow ABMPT-TestDummy where possible; every tool accepts a `bot` parameter and ignores it (one client is one player).
 
-## 共通規則
+See also: [Development guide](PROJECT-DEV.md).
 
-- **錯誤**：失敗時回傳 `isError: true`，內容以 `Error:` 開頭。
-- **正規表示式**：`match`／`expect` 使用 **Java** 正規表示式（TestDummy 是 JavaScript，一般寫法相同），比對去掉顏色後的純文字。
-- **訊息紀錄**：最多 500 筆，類型 `chat`、`system`、`actionbar`、`title`、`subtitle`、`event`（spawn、disconnected、death、respawn、kick，以及右上角提示 `toast [advancement/task] 標題: 說明`、`toast [tutorial] ...`、`toast [recipe] New recipes unlocked: Stone Bricks (minecraft:stone_bricks)`（同一個 tick 解鎖的配方合併成一則）、`toast [system] ...`）。`send-chat`／`run-command` 回傳的 `cursor` 可以當作 `sinceId`。
-- **按鈕**：有點擊、懸停或 insertion 的訊息，會在下方列出 `button [n] "文字" run_command /x (hover: ...)`。
-- **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
-- **像玩家一樣**：`move-to`／`press-keys` 用按鍵走路（沒有尋路，遠距離可用 `run-command tp`）。對方塊與實體的動作會先轉頭看向目標，並照玩家的觸及距離（生存 3／4.5 格，創造 5 格）與視線檢查；超出或被擋住時回報原因，不會像作弊一樣直接送封包。
-- **純文字優先**：畫面（Dialog、鐵砧、確認、斷線、死亡、書本）用 `get-screen` 讀成文字，不需要截圖；`screenshot` 只在要看畫面外觀時使用。
-- **聊天長度**：`send-chat`、`run-command`、`click-chat` 送出的內容最多 256 字（含開頭的 `/`），和聊天欄相同；超過時伺服器會斷線，所以直接回錯誤。很長的設定指令請從伺服器主控台執行。
+## Common rules
 
-## 工具
+- **Errors**: a failed call returns `isError: true` with text starting with `Error:`.
+- **Regular expressions**: `match` / `expect` use **Java** regular expressions (TestDummy uses JavaScript; common patterns are the same) and match plain text without colors.
+- **Message log**: up to 500 entries of type `chat`, `system`, `actionbar`, `title`, `subtitle` or `event` (spawn, disconnected, death, respawn, kick, and toasts such as `toast [advancement/task] Title: description`, `toast [tutorial] ...`, `toast [recipe] New recipes unlocked: Stone Bricks (minecraft:stone_bricks)` (recipes unlocked in the same tick are merged into one entry) and `toast [system] ...`). The `cursor` returned by `send-chat` / `run-command` can be passed as `sinceId`.
+- **Buttons**: messages with click, hover or insertion are followed by lines like `button [n] "text" run_command /x (hover: ...)`.
+- **`format`**: tools that return text (`run-command`, `read-chat`, `wait-for-message`, `click-chat`, `list-inventory`, `get-window`, `click-window`, `get-hud`, `interact-*`, `use-item`, `trade`, `fish`, `list-entities`, `get-screen`, `click-screen`, `fill-screen`, `read-book`, `edit-book`, `move-to`, `press-keys`) accept `format`: `plain` (default) or `tagged`, which marks colors and styles with tags such as `<gold>` and `<bold>` (a literal `<` is written `\<`).
+- **Like a player**: `move-to` / `press-keys` walk with the movement keys (no path-finding; use `run-command tp` for long distances). Actions on blocks and entities turn the player toward the target first and check reach (3 / 4.5 blocks in survival, 5 in creative) and line of sight like a real player; when out of reach or blocked they report why instead of sending packets like a cheat.
+- **Plain text first**: screens (dialogs, anvil, confirm, disconnect, death, books) are read as text with `get-screen`, without screenshots; use `screenshot` only when the look of the screen matters.
+- **Chat length**: `send-chat`, `run-command` and `click-chat` send at most 256 characters (including the leading `/`), like the chat box; longer input makes the server disconnect the player, so these tools return an error instead. Run long setup commands from the server console.
 
-| 工具 | 參數 | 說明 |
+## Tools
+
+| Tool | Parameters | Description |
 |---|---|---|
-| `bot-status` | — | 玩家名稱、版本、連線狀態、伺服器、`lastMessageId`、視窗是否取得焦點／最小化、滑鼠是否被鎖定、目前畫面；在世界中時加上座標、朝向、維度、遊戲模式、血量、飢餓、護甲、吸收、經驗、藥水效果（等級、剩餘秒數）、和玩家預設值不同的屬性（基礎值、修飾值數量）、物品冷卻、手持格、線上玩家。 |
-| `connect` | `host`、`port`（預設 25565）、`timeoutMs`（預設 30000） | 連線到伺服器，等到進入世界才回傳（對應 TestDummy 的 `bot-create`）。 |
-| `disconnect` | — | 離開伺服器回到標題畫面。 |
-| `reconnect` | `timeoutMs` | 離開後重新連到上一台伺服器。 |
-| `send-chat` | `message` | 發送聊天訊息，或以 `/` 開頭的指令。回傳 `cursor`。 |
-| `run-command` | `command`、`expect`、`ignoreCase`、`timeoutMs`（預設 5000）、`settleMs`、`types`、`includeJson`、`format` | 執行指令並回傳之後收到的訊息。有 `expect` 時等到符合（逾時為 `isError`）再多收 `settleMs`（預設 500）；沒有時收 `settleMs`（預設 1500）。 |
-| `read-chat` | `sinceId`、`limit`（預設 50）、`types`、`match`、`ignoreCase`、`includeJson`、`format` | 讀取訊息紀錄。`includeJson` 附上遊戲解析後的完整 chat component（含 `click_event`、`hover_event`）。 |
-| `wait-for-message` | `match`、`ignoreCase`、`sinceId`、`types`、`timeoutMs`（預設 10000）、`format` | 等待符合的訊息。 |
-| `list-inventory` | `details`、`format` | 背包物品：格位（0–8 快捷欄、9–35 背包、36–39 裝備、40 副手）、物品 id、數量、顯示名稱、lore。`details: true` 另外以 SNBT 列出和預設不同的 components（附魔、`custom_model_data`、`custom_data`、屬性修飾值、耐久等）。 |
-| `get-window` | `details`、`format` | 目前開啟的容器或插件 GUI：標題、選單類型、容器格數與物品（不含玩家背包部分）；鐵砧加上經驗花費。`details` 同 `list-inventory`。 |
-| `click-window` | `slot`、`mode`、`button`（`left`／`right`）、`shift`、`hotbar`、`slots`、`waitMs`（預設 500）、`format` | 像玩家一樣點擊格子，回傳點擊後的視窗與收到的訊息。`mode`：`click`（預設；`slot: -999` 把游標上的物品丟到視窗外）、`swap`（在格子上按數字鍵，`hotbar` 0–8，40 為副手／F）、`double`（雙擊收集同種物品）、`drop`（Q，`button: right` 為 Ctrl+Q 整疊）、`drag`（拿著物品拖過 `slots`：左鍵平均分、右鍵每格一個）、`clone`（中鍵，只限創造）。 |
-| `close-window` | — | 關閉目前的視窗或畫面。 |
-| `click-chat` | `messageId`、`button`（文字的一部分）或 `index`、`shift`、`send`、`append`、`settleMs`、`format` | 點擊訊息裡的按鈕。不指定按鈕時列出按鈕。`run_command` 會執行；`suggest_command` 與 insertion（`shift`）預設只回報會放進聊天欄的文字，`send: true` 才送出（可用 `append` 接在後面）；`custom` 送出自訂點擊封包；`open_url`、`copy_to_clipboard` 只回報。 |
-| `get-hud` | `players`（預設 true）、`format` | 以 JSON 回傳計分板側欄（依隊伍顏色優先、排序、最多 15 行，含隊伍前後綴與數字格式）、Boss 血條、Tab 列表（header、footer、玩家名稱、隊伍、延遲、遊戲模式、分數）、名字下方的分數。 |
-| `look` | `yaw`／`pitch`，或 `x`、`y`、`z` | 轉頭。回傳新的朝向。 |
-| `hold-item` | `hotbar`（0–8）或 `item`、`to`（`hand`、`off-hand`、`head`、`torso`、`legs`、`feet`） | 拿起物品或穿上裝備（像玩家按數字鍵或在背包按 F／交換）。 |
-| `use-item` | `hand`、`holdMs`（拉弓、吃東西）、`sneak`、`settleMs`、`format` | 對空氣按右鍵使用手上物品（開啟物品觸發的 GUI、丟雪球、拉弓）。回傳打開的視窗與收到的訊息。 |
-| `toss-item` | `slot` 或 `item`、`count`（預設整疊）、`settleMs` | 丟出物品（像在背包按 Q／Ctrl+Q）。 |
-| `set-settings` | `locale`、`viewDistance`、`chat`（`enabled`／`commandsOnly`／`disabled`）、`colors`、`mainHand` | 改變伺服器看到的客戶端設定（測試語系、聊天設定）。只送給伺服器，不改客戶端的選項；重新連線後失效。 |
-| `block-info` | `x`、`y`、`z` | 方塊名稱、狀態屬性、距離、是否看得到、挖掘時間；告示牌附上文字。 |
-| `find-blocks` | `blocks`（id，可用 `*` 萬用字元）、`maxDistance`、`count` | 在已載入的區塊找方塊，近的在前。 |
-| `interact-block` | `x`、`y`、`z`、`face`、`sneak`、`settleMs`（預設 1000）、`format` | 像玩家一樣對方塊按右鍵（開箱子、插件 GUI、按按鈕）。先轉頭看向目標，並照玩家的觸及距離與視線檢查：被其他方塊擋住時回報擋住的方塊。回傳方塊、打開的視窗或告示牌編輯畫面，與收到的訊息。 |
-| `dig-block` | `x`、`y`、`z`、`settleMs` | 用手上的工具挖掘，持續揮手直到挖掉（像按住左鍵）。回傳花費時間；沒挖掉時回報原因。 |
-| `place-block` | `x`、`y`、`z`、`item`、`against`、`settleMs` | 對旁邊的方塊按右鍵放置方塊。 |
-| `place-entity` | `x`、`y`、`z`、`item`、`face`、`settleMs` | 放置盔甲座、船、礦車、生怪蛋等實體，回傳新的實體。 |
-| `edit-sign` | `x`、`y`、`z`（編輯畫面已開啟時可省略）、`lines`（最多 4 行、每行 45 字）、`back`、`settleMs` | 像玩家一樣編輯告示牌（需要時先按右鍵開啟編輯畫面）。回傳告示牌目前的文字。 |
-| `list-entities` | `name`、`type`、`maxDistance`（預設 16）、`limit`（預設 20）、`format` | 附近的實體，近的在前：id、類型、玩家名稱、自訂名稱（NPC、盔甲座全息圖）、`text_display` 的文字（新式全息圖，`name` 也會比對）、`item_display` 的物品、`block_display` 的方塊狀態、`interaction` 的大小、名牌（隊伍前後綴）、Tab 名稱、掉落物、位置、距離、血量。 |
-| `interact-entity` | `id`、`name`、`type`、`maxDistance`、`action`（`use`／`attack`）、`settleMs`、`format` | 對最近的符合實體按右鍵或攻擊（NPC、村民、盔甲座、怪物、玩家），照玩家的觸及距離檢查。回傳實體狀態、打開的視窗與收到的訊息。 |
-| `trade` | `id`／`name`／`type`、`tradeIndex`、`times`、`keepOpen`、`format` | 和村民、流浪商人或已開啟的交易視窗交易。沒有 `tradeIndex` 時列出報價；有時交易 `times` 次（像點選報價後拿走結果），回傳背包變化。 |
-| `fish` | `x`、`y`、`z`、`timeoutMs`（預設 45000） | 拋竿（需要時先拿起釣竿），浮標下沉時收竿。回傳獲得的物品；沒撿到時列出地上的漁獲。 |
-| `get-screen` | `format` | **TestDummy 沒有的功能。** 把目前的畫面（不是容器）讀成文字：類型、標題，再依序列出元件與編號：文字、按鈕（標示不能按的）、輸入框與內容、勾選框、滑桿、循環按鈕、物品。支援伺服器 Dialog（26.x `/dialog`：內容、輸入欄、動作按鈕）、鐵砧改名欄、確認畫面、斷線畫面（踢出原因）、死亡畫面（死因與重生）、書本（所有頁）、聊天簽章提示、標題與暫停選單。 |
-| `click-screen` | `index` 或 `label`、`waitMs`（預設 500）、`format` | **TestDummy 沒有的功能。** 按下畫面上的按鈕（Dialog 動作、確認／取消、重生、回到伺服器列表）。回傳之後的畫面與收到的訊息。本模組的設定畫面只給使用者操作，`click-screen`／`fill-screen` 會拒絕。 |
-| `fill-screen` | `index` 或 `label`（畫面上只有一個同類元件時可省略）、`text`／`checked`／`value`（滑桿 0–1）／`option`（循環按鈕）、`waitMs`、`format` | **TestDummy 沒有的功能。** 填寫畫面上的輸入：Dialog 的文字、勾選、數值範圍、選項，鐵砧改名欄（伺服器會像打字一樣收到）。`label` 也會比對元件前面的文字。超過長度限制時回錯誤。 |
-| `read-book` | `slot`（預設手上的書）、`format` | **TestDummy 沒有的功能。** 不打開就讀成書或書與羽毛筆：標題、作者、世代、每一頁的文字。畫面上打開的書（講台、插件）用 `get-screen`。 |
-| `edit-book` | `pages`（最多 100 頁、每頁 1024 字）、`title`（最多 32 字，簽名）、`waitMs`、`format` | **TestDummy 沒有的功能。** 書寫主手或副手的書與羽毛筆（像在書本畫面打字後按完成）；有 `title` 時簽名成成書。回傳之後的書。 |
-| `move-to` | `x`、`z`、`sprint`、`tolerance`（預設 0.5）、`timeoutMs`（預設 20000）、`format` | **TestDummy 沒有的功能。** 用按鍵直線走到 x/z（不是傳送：壓力板、區域插件、反作弊看到的是正常移動）。轉向目標、碰到一格高的方塊會跳；抵達、卡住 2 秒、開啟畫面或逾時就停下。沒有尋路，也不會避開邊緣。回傳結果、位置與訊息。 |
-| `press-keys` | `keys`（`forward`、`back`、`left`、`right`、`jump`、`sneak`、`sprint`）、`durationMs`（預設 500）、`format` | **TestDummy 沒有的功能。** 同時按住幾個移動鍵一段時間（跳一下、蹲下、側移）。先用 `look` 轉向。回傳位置變化與訊息。 |
-| `read-effects` | `sinceId`、`types`（`sound`／`particle`）、`match`、`maxDistance`、`limit`（預設 50）、`timeoutMs` | **TestDummy 沒有的功能。** 伺服器送來的音效與粒子（不含客戶端自己的腳步聲與環境音），檢查插件有沒有播放：id、類別、音量、音高／數量、範圍、速度、位置、距離、音效跟隨的實體。最多保留 1000 筆，和訊息紀錄分開。 |
-| `screenshot` | `scale`（0.05–1，預設 0.5）、`x`、`y`、`width`、`height` | **TestDummy 沒有的功能。** 擷取遊戲畫面（含 GUI），可裁切與縮小，以 PNG 圖片回傳。視窗最小化時無法截圖（不會繪製畫面），在背景沒有焦點則可以。只在需要看畫面時使用。 |
+| `bot-status` | — | Player name, version, connection, server, `lastMessageId`, whether the window is focused / minimized, whether the mouse is grabbed, the current screen; in a world also position, rotation, dimension, game mode, health, food, armor, absorption, experience, potion effects (level, seconds left), attributes that differ from the player defaults (base value, number of modifiers), item cooldowns, the selected hotbar slot and online players. |
+| `connect` | `host`, `port` (default 25565), `timeoutMs` (default 30000) | Join a server and return once in the world (TestDummy's `bot-create`). |
+| `disconnect` | — | Leave the server and return to the title screen. |
+| `reconnect` | `timeoutMs` | Leave and join the last server again. |
+| `send-chat` | `message` | Send a chat message, or a command starting with `/`. Returns a `cursor`. |
+| `run-command` | `command`, `expect`, `ignoreCase`, `timeoutMs` (default 5000), `settleMs`, `types`, `includeJson`, `format` | Run a command and return the messages received afterwards. With `expect`, waits for a match (a timeout is `isError`) and then collects `settleMs` more (default 500); without it collects for `settleMs` (default 1500). |
+| `read-chat` | `sinceId`, `limit` (default 50), `types`, `match`, `ignoreCase`, `includeJson`, `format` | Read the message log. `includeJson` adds the full chat component as parsed by the game (including `click_event` and `hover_event`). |
+| `wait-for-message` | `match`, `ignoreCase`, `sinceId`, `types`, `timeoutMs` (default 10000), `format` | Wait for a matching message. |
+| `list-inventory` | `details`, `format` | Inventory items: slot (0–8 hotbar, 9–35 main, 36–39 armor, 40 off-hand), item id, count, display name, lore. `details: true` also lists the non-default components as SNBT (enchantments, `custom_model_data`, `custom_data`, attribute modifiers, damage...). |
+| `get-window` | `details`, `format` | The open container or plugin GUI: title, menu type, number of container slots and their items (not the player inventory part); the anvil also shows its experience cost. `details` as in `list-inventory`. |
+| `click-window` | `slot`, `mode`, `button` (`left` / `right`), `shift`, `hotbar`, `slots`, `waitMs` (default 500), `format` | Click a slot like a player and return the window and the messages received. `mode`: `click` (default; `slot: -999` drops the cursor stack outside the window), `swap` (number key over the slot: `hotbar` 0–8, 40 = off-hand / F), `double` (double-click to collect matching items), `drop` (Q; `button: right` = Ctrl+Q for the whole stack), `drag` (drag the cursor stack across `slots`: left spreads it evenly, right puts one in each), `clone` (middle click, creative only). |
+| `close-window` | — | Close the open window or screen. |
+| `click-chat` | `messageId`, `button` (part of its text) or `index`, `shift`, `send`, `append`, `settleMs`, `format` | Click a button in a message; without a button, lists them. `run_command` runs; `suggest_command` and insertion (`shift`) only report the text that would go into the chat box unless `send: true` (optionally with `append`); `custom` sends the custom click packet; `open_url` and `copy_to_clipboard` are only reported. |
+| `get-hud` | `players` (default true), `format` | JSON with the scoreboard sidebar (team-colored objective first, sorted, at most 15 lines, with team prefixes/suffixes and number formats), boss bars, the tab list (header, footer, player names, teams, latency, game mode, score) and the below-name score. |
+| `look` | `yaw` / `pitch`, or `x`, `y`, `z` | Turn the head. Returns the new rotation. |
+| `hold-item` | `hotbar` (0–8) or `item`, `to` (`hand`, `off-hand`, `head`, `torso`, `legs`, `feet`) | Hold an item or wear armor (like pressing a number key, or F / swapping in the inventory). |
+| `use-item` | `hand`, `holdMs` (draw a bow, eat), `sneak`, `settleMs`, `format` | Right-click into the air with the held item (open an item-triggered GUI, throw a snowball, draw a bow). Returns any window opened and the messages received. |
+| `toss-item` | `slot` or `item`, `count` (default the whole stack), `settleMs` | Drop items (like Q / Ctrl+Q in the inventory). |
+| `set-settings` | `locale`, `viewDistance`, `chat` (`enabled` / `commandsOnly` / `disabled`), `colors`, `mainHand` | Change the client settings the server sees (to test locales and chat settings). Sent to the server only, the client options are unchanged; reset on reconnect. |
+| `block-info` | `x`, `y`, `z` | Block name, state properties, distance, visibility and dig time; sign text for signs. |
+| `find-blocks` | `blocks` (ids, `*` wildcards allowed), `maxDistance`, `count` | Find blocks in loaded chunks, nearest first. |
+| `interact-block` | `x`, `y`, `z`, `face`, `sneak`, `settleMs` (default 1000), `format` | Right-click a block like a player (open a chest or plugin GUI, press a button). Turns toward it first and checks reach and line of sight; reports the blocking block when something is in the way. Returns the block, any window or sign editor opened, and the messages received. |
+| `dig-block` | `x`, `y`, `z`, `settleMs` | Dig with the held tool, swinging until the block breaks (like holding the left button). Returns the time taken, or why it did not break. |
+| `place-block` | `x`, `y`, `z`, `item`, `against`, `settleMs` | Place a block by right-clicking a neighboring block. |
+| `place-entity` | `x`, `y`, `z`, `item`, `face`, `settleMs` | Place an armor stand, boat, minecart, spawn egg and similar; returns the new entity. |
+| `edit-sign` | `x`, `y`, `z` (optional while the editor is open), `lines` (up to 4 lines of 45 characters), `back`, `settleMs` | Edit a sign like a player (right-clicking it first if needed). Returns the sign's text. |
+| `list-entities` | `name`, `type`, `maxDistance` (default 16), `limit` (default 20), `format` | Nearby entities, nearest first: id, type, player name, custom name (NPCs, armor-stand holograms), `text_display` text (newer holograms; also matched by `name`), `item_display` item, `block_display` block state, `interaction` size, name tag (team prefix/suffix), tab name, dropped item, position, distance, health. |
+| `interact-entity` | `id`, `name`, `type`, `maxDistance`, `action` (`use` / `attack`), `settleMs`, `format` | Right-click or attack the nearest matching entity (NPCs, villagers, armor stands, mobs, players), checking reach like a player. Returns the entity, any window opened and the messages received. |
+| `trade` | `id` / `name` / `type`, `tradeIndex`, `times`, `keepOpen`, `format` | Trade with a villager, wandering trader or an open merchant window. Without `tradeIndex` lists the offers; with it trades `times` times (like selecting the offer and taking the result) and returns the inventory change. |
+| `fish` | `x`, `y`, `z`, `timeoutMs` (default 45000) | Cast (holding a fishing rod first if needed) and reel in when the bobber dips. Returns the items gained; if the catch was not picked up, lists it on the ground. |
+| `get-screen` | `format` | **Not in TestDummy.** Read the open screen (not a container) as text: type and title, then each element in order with an index: text, buttons (inactive ones marked), text fields with their value, checkboxes, sliders, cycle buttons, items. Covers server dialogs (26.x `/dialog`: body, inputs, action buttons), the anvil rename field, confirm screens, the disconnect screen (kick reason), the death screen (cause and Respawn), books (every page), the chat-signing prompt, and the title and pause menus. |
+| `click-screen` | `index` or `label`, `waitMs` (default 500), `format` | **Not in TestDummy.** Press a button on the screen (dialog action, Confirm/Cancel, Respawn, Back to Server List). Returns the screen afterwards and the messages received. This mod's settings screen is for the user only: `click-screen` / `fill-screen` refuse it. |
+| `fill-screen` | `index` or `label` (optional when the screen has only one element of that kind), `text` / `checked` / `value` (slider 0–1) / `option` (cycle button), `waitMs`, `format` | **Not in TestDummy.** Fill an input: dialog text, checkbox, number range and option inputs, and the anvil rename field (the server sees it as typing). `label` also matches the text just before the element. Returns an error when the text is over the length limit. |
+| `read-book` | `slot` (default the held book), `format` | **Not in TestDummy.** Read a written book or book and quill without opening it: title, author, generation and every page. A book open on screen (lectern, plugin) is read with `get-screen`. |
+| `edit-book` | `pages` (up to 100 pages of 1024 characters), `title` (up to 32 characters, signs the book), `waitMs`, `format` | **Not in TestDummy.** Write a book and quill held in the main hand or off-hand (like typing in the book screen and pressing Done); with `title` it is signed into a written book. Returns the book afterwards. |
+| `move-to` | `x`, `z`, `sprint`, `tolerance` (default 0.5), `timeoutMs` (default 20000), `format` | **Not in TestDummy.** Walk in a straight line to x/z with the movement keys (not a teleport: pressure plates, region plugins and anti-cheat see normal movement). Turns toward the target and jumps one-block steps; stops when it arrives, is stuck for 2 seconds, a screen opens or the time runs out. No path-finding and it does not avoid edges. Returns the result, position and messages. |
+| `press-keys` | `keys` (`forward`, `back`, `left`, `right`, `jump`, `sneak`, `sprint`), `durationMs` (default 500), `format` | **Not in TestDummy.** Hold movement keys together for a time (jump once, sneak, strafe). Turn first with `look`. Returns the position change and messages. |
+| `read-effects` | `sinceId`, `types` (`sound` / `particle`), `match`, `maxDistance`, `limit` (default 50), `timeoutMs` | **Not in TestDummy.** Sounds and particles sent by the server (not the client's own footsteps or ambience), to check that a plugin played them: id, category, volume, pitch / count, spread, speed, position, distance and the entity a sound follows. Keeps up to 1000 entries, separate from the message log. |
+| `screenshot` | `scale` (0.05–1, default 0.5), `x`, `y`, `width`, `height` | **Not in TestDummy.** Capture the game screen (including GUIs), optionally cropped and scaled, as a PNG image. Fails while the window is minimized (nothing is rendered); works in the background without focus. Use only when you need to see the screen. |
