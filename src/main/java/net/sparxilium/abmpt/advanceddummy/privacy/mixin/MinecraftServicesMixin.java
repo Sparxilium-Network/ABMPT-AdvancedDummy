@@ -18,9 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class MinecraftServicesMixin {
     @Inject(method = "createUserApiService", at = @At("RETURN"), cancellable = true)
     private static void advanceddummy$localUserApi(CallbackInfoReturnable<UserApiService> cir) {
-        LocalUserApiService local = new LocalUserApiService(cir.getReturnValue());
-        LocalUserApiService.current = local;
-        cir.setReturnValue(local);
+        cir.setReturnValue(new LocalUserApiService(cir.getReturnValue()));
     }
 
     @Redirect(method = "<init>", at = @At(value = "INVOKE",

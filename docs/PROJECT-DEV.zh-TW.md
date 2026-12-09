@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-10 ｜ 基於 commit：4d659b7
+> 最後修改：2026-12-10 ｜ 基於 commit：4b37242
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -42,6 +42,7 @@ START_CLIENT_TICK ──► Movement（每 tick 重新按住移動鍵、走向�
 | `.../mixin/` | 背景模式與右上角提示擷取、略過無障礙引導（`GuiOnboardingMixin`）與第三方線上遊戲警告（`MultiplayerWarningMixin`）、音效粒子擷取（`EffectCaptureMixin`），以及讀取私有欄位用的 `*Accessor`（顯示實體、畫面元件、書、死亡畫面、物品冷卻、HUD 等） |
 | `.../mcp/` | MCP 協定（`McpProtocol`）、HTTP（`McpHttpServer`）、安全檢查（`HttpGuard`）、參數與 schema 輔助。不依賴 Minecraft（`McpHttpServer` 只依賴 Netty） |
 | `.../game/` | `MessageLog`（純 Java）、`ChatCapture`、`ToastCapture`、`ClientThread`、`Texts`（Component 轉文字／tagged／JSON／按鈕）、`Items`（物品描述與 components SNBT）、`Digging`（挖掘進度，由 `MinecraftMixin` 在 `continueAttack` 每 tick 推進）、`EffectLog`（音效與粒子）、`Movement`（按鍵移動） |
+| `.../chat/` | 聊天不簽章（取代 No Chat Reports；一律開啟，自己的 mixin 設定檔 `abmpt-advanceddummy-chat.mixins.json`）：`ClientPacketListenerMixin` 取消 `prepareKeyPair`／`setKeyPair`（沒有金鑰、沒有聊天 session，聊天與指令走原版的未簽章路徑）與 `handleLogin` 的不安全伺服器提示；`ChatTrustLevelMixin` 不加「不安全」「已修改」標記 |
 | `.../privacy/` | 減少對外連線（和 MCP 無關的獨立套件）：自己的進入點 `PrivacyClient`、設定 `privacy.properties`、mixin 設定檔 `abmpt-advanceddummy-privacy.mixins.json`（以 `PrivacyMixinPlugin` 依設定決定是否套用）、取代帳號服務的 `LocalUserApiService` |
 | `.../tools/` | 各組工具：`StatusTools`、`ConnectionTools`、`ChatTools`、`WindowTools`、`HudTools`、`ItemTools`、`BlockTools`、`EntityTools`、`EffectTools`、`ScreenTools`（畫面、Dialog、鐵砧）、`BookTools`、`MoveTools`、`ScreenshotTool`；`PlayerState`（bot-status 的效果、屬性、冷卻）；共用輔助在 `ToolSupport` |
 | `src/test/` | JUnit 單元測試（不需要遊戲）：協定、HTTP 檢查、訊息紀錄、MCP 服務在同一個埠重新啟動 |
@@ -59,7 +60,7 @@ java tools/McDevSetup.java 26.3           # 第一次：下載客戶端與函式
 mvn package                                # 編譯、單元測試，輸出 target/abmpt-advanceddummy-<版本>.jar
 ```
 
-`pom.xml` 以 `provided` 引用 `.mc/repo` 裡的 `com.mojang:minecraft-client`（`McDevSetup` 產生的 pom 列出所有函式庫）、Fabric Loader 與用到的 Fabric API 模組。No Chat Reports 以 Jar-in-Jar 內嵌：`maven-antrun-plugin` 在 `process-resources` 從 Modrinth 下載固定版本到 `.mc/jij/`，檢查 SHA-512（不符時建置失敗），再複製到 `META-INF/jars/`；`fabric.mod.json` 的 `jars` 指向它。Fabric API 的整合包 `fabric-api` 不能當 Maven 相依（其中的 `fabric-api-deprecated` 在 Maven 上找不到），所以只列出個別模組；新增用到的模組時，版本從 `fabric-api-<版本>.pom` 查。
+`pom.xml` 以 `provided` 引用 `.mc/repo` 裡的 `com.mojang:minecraft-client`（`McDevSetup` 產生的 pom 列出所有函式庫）、Fabric Loader 與用到的 Fabric API 模組。Fabric API 的整合包 `fabric-api` 不能當 Maven 相依（其中的 `fabric-api-deprecated` 在 Maven 上找不到），所以只列出個別模組；新增用到的模組時，版本從 `fabric-api-<版本>.pom` 查。
 
 ## 開發用客戶端
 
@@ -69,9 +70,9 @@ java tools/McDevSetup.java 26.3 --assets   # 第一次：另外下載 assets（�
 .\tools\run-client.ps1 -Username Foo -Server 127.0.0.1:25565 -SkipBuild
 ```
 
-腳本以 Knot（`KnotClient`）直接啟動，取代 Loom 的 `runClient`；遊戲目錄是 `run/`，本模組與 Fabric API 放進 `run/mods/`（No Chat Reports 已內嵌在本模組）。token 在 `run/config/abmpt-advanceddummy/token`。
+腳本以 Knot（`KnotClient`）直接啟動，取代 Loom 的 `runClient`；遊戲目錄是 `run/`，本模組與 Fabric API 放進 `run/mods/`。token 在 `run/config/abmpt-advanceddummy/token`。
 
-更換 Minecraft 或 Fabric 版本時，要同時改 `pom.xml`（含 Fabric API 各模組版本）、`tools/dev-client/pom.xml`（Loader 的 libraries 版本見 `maven.fabricmc.net` 上的 `fabric-loader-<版本>.json`）、`tools/run-client.ps1`（Fabric API）、`pom.xml` 的 `ncr.file`／`ncr.url`／`ncr.sha512`（No Chat Reports）、`tools/McDevSetup.java` 的預設版本。小版本之間 Minecraft 的 API 也會改名（例如 26.4 把 `FormattedText.visit(consumer, style)` 改名為 `visitUnbounded`）。
+更換 Minecraft 或 Fabric 版本時，要同時改 `pom.xml`（含 Fabric API 各模組版本）、`tools/dev-client/pom.xml`（Loader 的 libraries 版本見 `maven.fabricmc.net` 上的 `fabric-loader-<版本>.json`）、`tools/run-client.ps1`（Fabric API）、`tools/McDevSetup.java` 的預設版本。小版本之間 Minecraft 的 API 也會改名（例如 26.4 把 `FormattedText.visit(consumer, style)` 改名為 `visitUnbounded`）。
 
 ## 授權
 

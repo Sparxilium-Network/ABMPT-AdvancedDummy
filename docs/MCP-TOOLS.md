@@ -1,6 +1,6 @@
 # MCP Tools
 
-> Last modified: 2026-12-10 | Base commit: 4d659b7
+> Last modified: 2026-12-10 | Base commit: 4b37242
 
 English | [繁體中文](MCP-TOOLS.zh-TW.md)
 
@@ -53,7 +53,7 @@ See also: [Development guide](PROJECT-DEV.md).
 | `interact-entity` | `id`, `name`, `type`, `maxDistance`, `action` (`use` / `attack`), `settleMs`, `format` | Right-click or attack the nearest matching entity (NPCs, villagers, armor stands, mobs, players), checking reach like a player. Returns the entity, any window opened and the messages received. |
 | `trade` | `id` / `name` / `type`, `tradeIndex`, `times`, `keepOpen`, `format` | Trade with a villager, wandering trader or an open merchant window. Without `tradeIndex` lists the offers; with it trades `times` times (like selecting the offer and taking the result) and returns the inventory change. |
 | `fish` | `x`, `y`, `z`, `timeoutMs` (default 45000) | Cast (holding a fishing rod first if needed) and reel in when the bobber dips. Returns the items gained; if the catch was not picked up, lists it on the ground. |
-| `get-screen` | `format` | **Not in TestDummy.** Read the open screen (not a container) as text: type and title, then each element in order with an index: text, buttons (inactive ones marked), text fields with their value, checkboxes, sliders, cycle buttons, items. Covers server dialogs (26.x `/dialog`: body, inputs, action buttons), the anvil rename field, confirm screens, the disconnect screen (kick reason), the death screen (cause and Respawn), books (every page), the chat-signing prompt, and the title and pause menus. |
+| `get-screen` | `format` | **Not in TestDummy.** Read the open screen (not a container) as text: type and title, then each element in order with an index: text, buttons (inactive ones marked), text fields with their value, checkboxes, sliders, cycle buttons, items. Covers server dialogs (26.x `/dialog`: body, inputs, action buttons), the anvil rename field, confirm screens, the disconnect screen (kick reason), the death screen (cause and Respawn), books (every page), and the title and pause menus. |
 | `click-screen` | `index` or `label`, `waitMs` (default 500), `format` | **Not in TestDummy.** Press a button on the screen (dialog action, Confirm/Cancel, Respawn, Back to Server List). Returns the screen afterwards and the messages received. This mod's settings screen is for the user only: `click-screen` / `fill-screen` refuse it. |
 | `fill-screen` | `index` or `label` (optional when the screen has only one element of that kind), `text` / `checked` / `value` (slider 0–1) / `option` (cycle button), `waitMs`, `format` | **Not in TestDummy.** Fill an input: dialog text, checkbox, number range and option inputs, and the anvil rename field (the server sees it as typing). `label` also matches the text just before the element. Returns an error when the text is over the length limit. |
 | `read-book` | `slot` (default the held book), `format` | **Not in TestDummy.** Read a written book or book and quill without opening it: title, author, generation and every page. A book open on screen (lectern, plugin) is read with `get-screen`. |

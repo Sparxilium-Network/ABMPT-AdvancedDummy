@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.sparxilium.abmpt.advanceddummy.chat.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientPacketListenerMixin",
+    "ChatTrustLevelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

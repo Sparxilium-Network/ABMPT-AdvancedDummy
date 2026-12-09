@@ -2,7 +2,7 @@
 
 # ABMPT-AdvancedDummy
 
-> 最後修改：2026-12-10 ｜ 基於 commit：4d659b7
+> 最後修改：2026-12-10 ｜ 基於 commit：4b37242
 
 [English](README.md) ｜ 繁體中文
 
@@ -12,7 +12,7 @@
 在真正的 Minecraft 客戶端（Fabric）裡提供 MCP 服務，讓 AI（Claude Code、Codex CLI、Gemini CLI 等）以真實玩家的身分驗收插件。工具名稱與參數沿用 [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy)，同一份驗收劇本兩邊都能跑；另外提供 TestDummy 做不到的功能：以純文字讀取與操作任何畫面（伺服器 Dialog、鐵砧改名、確認、斷線、死亡、書本）、用按鍵走路、記錄伺服器播放的音效與粒子、物品完整 components、玩家效果與屬性、更多 GUI 點擊方式，以及截圖。
 
 - 支援版本：Minecraft **26.3**、Fabric Loader 0.20.1 以上、Fabric API。伺服器版本不同時由伺服器端的 ViaVersion 處理。
-- 內嵌 [No Chat Reports](https://modrinth.com/mod/no-chat-reports)（WTFPL，Jar-in-Jar）：不送出聊天簽章、關閉遙測。已自行安裝 No Chat Reports 時，Fabric Loader 會改用版本較新的那份（版本相同時用你自己裝的），不會重複載入。
+- 聊天不簽章（內建，取代 No Chat Reports）：完全不取聊天簽章金鑰，聊天與指令都不帶簽章送出；隱藏聊天訊息旁的「不安全」「已修改」標記與「無法驗證聊天訊息」提示。強制安全聊天的伺服器（正版模式且 `enforce-secure-profile=true`）可能會拒絕這個客戶端的聊天。
 - 預設以背景模式執行：視窗失焦或最小化時不會跳出暫停畫面、不會鎖住滑鼠、沒有聲音，也不顯示右上角提示（成就、教學、配方、系統提示；內容仍記進訊息紀錄）。
 - 啟動時略過無障礙引導畫面，直接到標題畫面；按「多人遊戲」時略過「第三方線上遊戲」警告，直接到伺服器列表（都不改 `options.txt`）。
 - 帳號由你的啟動器處理，模組不接觸任何帳號憑證。
@@ -61,7 +61,6 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 
 - 遙測、檢舉、Realms、好友與線上狀態（標題畫面的 Realms 與好友按鈕灰掉）
 - 帳號屬性（改由本機決定：可以進伺服器、可以聊天）、玩家封鎖名單、伺服器封鎖名單
-- 聊天簽章金鑰：啟動時不取，只有進入伺服器後 No Chat Reports 允許簽章時才取
 
 仍會連線的只有：服務位址查詢（discovery）、驗證簽章用的公鑰、自己的帳號資料（皮膚），以及連正版伺服器時的登入驗證與皮膚下載。
 

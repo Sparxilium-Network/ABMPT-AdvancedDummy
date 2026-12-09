@@ -64,7 +64,7 @@ public final class ScreenTools {
                         + "text, buttons (inactive ones marked), text fields with their value, checkboxes, sliders, cycle buttons and "
                         + "items. Works for server dialogs (26.x /dialog: body text, inputs and action buttons), the anvil rename "
                         + "field, confirm screens, the disconnect screen (kick reason), the death screen (cause and Respawn), books "
-                        + "(all pages), the chat-signing prompt and the title/pause menus. Containers are listed by get-window instead.",
+                        + "(all pages) and the title/pause menus. Containers are listed by get-window instead.",
                 formatParam(withBot(Schema.object())).build(),
                 a -> {
                     boolean tagged = tagged(new Args(a));

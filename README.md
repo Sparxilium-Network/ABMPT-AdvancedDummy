@@ -2,7 +2,7 @@
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: 4d659b7
+> Last modified: 2026-12-10 | Base commit: 4b37242
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -12,7 +12,7 @@ English | [繁體中文](README.zh-TW.md)
 Runs an MCP server inside a real Minecraft client (Fabric) so that AI agents (Claude Code, Codex CLI, Gemini CLI and others) can do plugin acceptance tests as a real player. Tool names and parameters follow [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy), so the same test scripts run on both. It also does what TestDummy cannot: read and operate any screen as plain text (server dialogs, anvil rename, confirm, disconnect, death, books), walk with the movement keys, record the sounds and particles the server plays, full item components, player effects and attributes, more GUI click modes, and screenshots.
 
 - Supported: Minecraft **26.3**, Fabric Loader 0.20.1 or later, Fabric API. Other server versions are handled by ViaVersion on the server.
-- Bundles [No Chat Reports](https://modrinth.com/mod/no-chat-reports) (WTFPL, Jar-in-Jar): chat messages are not signed and telemetry is off. If you installed No Chat Reports yourself, Fabric Loader uses the newer copy (yours when the versions are equal) and never loads it twice.
+- Unsigned chat (built in, replaces No Chat Reports): the chat-signing key is never fetched, so chat messages and commands are sent unsigned, and the "Not Secure" / "Modified" chat markers and the "chat messages can't be verified" toast are hidden. Servers that enforce secure chat (`enforce-secure-profile=true` in online mode) may refuse chat from this client.
 - Runs in background mode by default: when the window is unfocused or minimized there is no pause menu, the mouse is never grabbed, there is no sound and no toasts (advancements, tutorials, recipes and system toasts are still recorded in the message log).
 - Skips the accessibility onboarding screen at startup, and the "Third-Party Online Play" warning when you click Multiplayer (neither changes `options.txt`).
 - Your launcher handles the account; the mod never touches account credentials.
@@ -61,7 +61,6 @@ Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 
 - Telemetry, reporting, Realms, friends and presence (the Realms and friends buttons on the title screen are grayed out)
 - Account properties (decided locally: servers and chat allowed), the player block list and the server block list
-- The chat-signing key: not fetched at startup, only after joining a server and only if No Chat Reports allows signing
 
 What still connects: service discovery, the public keys used to verify signatures, your own profile (skin), and, on online-mode servers, the login check and skin downloads.
 

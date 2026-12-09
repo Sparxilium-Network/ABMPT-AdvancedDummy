@@ -28,11 +28,6 @@
         <fabric.loader.version>0.20.1</fabric.loader.version>
                 <sponge.mixin.version>0.17.5+mixin.0.8.7</sponge.mixin.version>
         <junit.version>5.11.4</junit.version>
-
-        <!-- 內嵌的 No Chat Reports（WTFPL，Modrinth）。更新版本時三個值一起改 -->
-        <ncr.file>NoChatReports-FABRIC-MC26.3-v2.21.3.jar</ncr.file>
-        <ncr.url>https://cdn.modrinth.com/data/qQyHxfxd/versions/e3GIS0Ep/${ncr.file}</ncr.url>
-        <ncr.sha512>bf0730ff3a9119c4addc97ac09aeda6f14a4c69d477a4f8fcec6cda178bdd1c438b2b165d064e1d0dc1a97ed2de6d1cf791f67446b66bd24544b95acdbf5d0b8</ncr.sha512>
     </properties>
 
     <repositories>
@@ -127,35 +122,6 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
                 <version>3.3.1</version>
-            </plugin>
-            <plugin>
-                <!-- 內嵌 No Chat Reports（Fabric Jar-in-Jar）：固定版本，下載後檢查 SHA-512，快取在 .mc/jij（不進版本控制） -->
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-antrun-plugin</artifactId>
-                <version>3.1.0</version>
-                <executions>
-                    <execution>
-                        <id>jij-no-chat-reports</id>
-                        <phase>process-resources</phase>
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                        <configuration>
-                            <target>
-                                <property name="ncr.cache" value="${project.basedir}/.mc/jij/${ncr.file}"/>
-                                <mkdir dir="${project.basedir}/.mc/jij"/>
-                                <get src="${ncr.url}" dest="${ncr.cache}" skipexisting="true"/>
-                                <checksum file="${ncr.cache}" algorithm="SHA-512" property="${ncr.sha512}" verifyproperty="ncr.ok"/>
-                                <fail message="No Chat Reports SHA-512 mismatch: delete ${ncr.cache} and check the version">
-                                    <condition>
-                                        <isfalse value="${ncr.ok}"/>
-                                    </condition>
-                                </fail>
-                                <copy file="${ncr.cache}" todir="${project.build.outputDirectory}/META-INF/jars"/>
-                            </target>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

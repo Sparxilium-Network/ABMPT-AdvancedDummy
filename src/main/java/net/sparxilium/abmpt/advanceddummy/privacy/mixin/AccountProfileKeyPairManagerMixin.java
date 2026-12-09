@@ -13,8 +13,8 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 聊天簽章金鑰延後到真的需要時才向 Mojang 取：遊戲啟動（No Chat Reports 會在這時檢查）與打開多人遊戲畫面時都不取；
- * 進入伺服器後，只有 No Chat Reports 允許簽章時遊戲才會用到這個管理器，那時才取。
+ * 遊戲啟動與打開多人遊戲畫面時不向 Mojang 取聊天簽章金鑰。進入伺服器後的取用由 {@code chat} 子模組
+ * （{@code ClientPacketListenerMixin}）取消，所以金鑰實際上不會取。
  */
 @Mixin(AccountProfileKeyPairManager.class)
 abstract class AccountProfileKeyPairManagerMixin {

@@ -14,25 +14,17 @@ import java.util.concurrent.Executor;
 
 /**
  * 取代 Mojang 的帳號服務：帳號屬性在本機決定（可進伺服器、可聊天；沒有 Realms、好友、遙測），
- * 不下載封鎖名單、不送遙測、不能檢舉。只有聊天簽章金鑰交給原本的服務，而且只在需要時才取
- * （見 {@code AccountProfileKeyPairManagerMixin}）。
+ * 不下載封鎖名單、不送遙測、不能檢舉。只有聊天簽章金鑰交給原本的服務（實際上不會取
+ * 見 {@code AccountProfileKeyPairManagerMixin} 與 {@code chat} 子模組）。
  */
 public final class LocalUserApiService implements UserApiService {
     public static final UserProperties PROPERTIES = new UserProperties(
             Set.of(UserFlag.SERVERS_ALLOWED, UserFlag.CHAT_ALLOWED), Map.of());
 
-    /** 遊戲目前使用的帳號服務（遊戲啟動時建立一次）。 */
-    public static volatile LocalUserApiService current;
-
     private final UserApiService real;
 
     public LocalUserApiService(UserApiService real) {
         this.real = real;
-    }
-
-    /** 是否為正版帳號（離線帳號沒有金鑰可取）。 */
-    public boolean online() {
-        return real != UserApiService.OFFLINE;
     }
 
     @Override

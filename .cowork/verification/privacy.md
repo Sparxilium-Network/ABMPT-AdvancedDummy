@@ -18,9 +18,9 @@
 | api.minecraftservices.com 公鑰（`MinecraftServicesKeyInfo.fetch`） | 有 | 有 |
 | sessionserver.mojang.com 自己的帳號資料（`fetchProfile`，`Minecraft.profileFuture`） | 有 | 有 |
 
-- 開啟時 log 沒有 Realms 錯誤、mixin 都套用成功；進伺服器、聊天正常；No Chat Reports 沒有警告。
+- 開啟時 log 沒有 Realms 錯誤、mixin 都套用成功；進伺服器、聊天正常；No Chat Reports 沒有警告（當時仍內嵌 NCR）。
 - 好友服務在這個帳號下本來就沒有連線（兩種都沒看到），只確認 mixin 套用。
 - 標題畫面截圖：Realms 按鈕與好友按鈕都是灰的（當時把 `run/options.txt` 的 `onboardAccessibility` 暫時設為 false；之後模組改為一律略過無障礙引導畫面，已還原）。
 
 ## 未驗證
-- 真正的微軟帳號：延後取金鑰後，在開了 enforce-secure-profile 的伺服器上由 No Chat Reports 允許簽章的流程。
+- （已不適用：NCR 已移除，金鑰改為完全不取。）

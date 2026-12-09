@@ -7,7 +7,7 @@
 #   .\tools\run-client.ps1 [-Username AdvDummy] [-Server host:port] [-SkipBuild]
 #
 # 遊戲目錄是 run/（不進版本控制）。模組放在 run/mods：本模組與 Fabric API 由本腳本更新；
-# No Chat Reports 已內嵌在本模組（Jar-in-Jar）。其他模組可以自行放進去。
+# 其他模組可以自行放進 run/mods。
 
 param(
     [string]$Username = "AdvDummy",

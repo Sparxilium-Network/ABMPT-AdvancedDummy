@@ -8,8 +8,7 @@
   "license": "AGPL-3.0-or-later",
   "icon": "assets/abmpt-advanceddummy/icon.png",
   "environment": "client",
-  "mixins": ["abmpt-advanceddummy.mixins.json", "abmpt-advanceddummy-privacy.mixins.json"],
-  "jars": [{ "file": "META-INF/jars/${ncr.file}" }],
+  "mixins": ["abmpt-advanceddummy.mixins.json", "abmpt-advanceddummy-privacy.mixins.json", "abmpt-advanceddummy-chat.mixins.json"],
   "entrypoints": {
     "client": [
       "net.sparxilium.abmpt.advanceddummy.privacy.PrivacyClient",

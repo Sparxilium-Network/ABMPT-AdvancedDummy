@@ -25,4 +25,4 @@
 
 ## 注意
 - Dialog 的數值滑桿沒有 `initial` 時，原版以中間值為基準對齊 step（1–10、step 1 會得到 1.5…9.5），真人玩家也一樣；工具照原版行為。
-- 未驗證：聊天簽章提示（需要正版帳號）、MultiLineEditBox（Dialog 多行文字）、循環按鈕以外的 single_option 顯示方式。
+- 未驗證：MultiLineEditBox（Dialog 多行文字）、循環按鈕以外的 single_option 顯示方式。
