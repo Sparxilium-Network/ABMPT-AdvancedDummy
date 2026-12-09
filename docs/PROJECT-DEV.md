@@ -1,6 +1,6 @@
 # Development Guide
 
-> Last modified: 2026-12-10 | Base commit: 4b37242
+> Last modified: 2026-12-10 | Base commit: 4d3f4cf
 
 English | [繁體中文](PROJECT-DEV.zh-TW.md)
 
@@ -13,12 +13,15 @@ AI client ──HTTP POST /mcp (JSON-RPC, 127.0.0.1 + Bearer token)──► Mcp
                                                              │ virtual threads
                                                              ▼
                                                        McpProtocol ──► tools/*
+                                                             │ call listener (before each tool)
+                                                             ▼
+                                                       Activity ──► ActivityHud (top right), chat descriptions, input lock
                                                                          │ ClientThread.call (runs on the client thread)
                                                                          ▼
                                                                   Minecraft client state
-Fabric message events ──► ChatCapture ──► MessageLog (ring buffer, id cursor, waitFor)
+NeoForge ClientChatReceivedEvent, TitleCaptureMixin ──► ChatCapture ──► MessageLog (ring buffer, id cursor, waitFor)
 Sound / particle packets ──► EffectCaptureMixin ──► EffectLog (up to 1000 entries, separate from messages)
-START_CLIENT_TICK ──► Movement (re-presses the movement keys every tick, walks toward the target)
+ClientTickEvent.Pre ──► Movement (re-presses the movement keys every tick, walks toward the target)
 ```
 
 - **Own MCP implementation** instead of the official Java SDK (which brings about 9.6 MB of Jackson, Reactor and Jetty). Tools only; sessionless Streamable HTTP: one JSON-RPC message per POST answered directly with `application/json`, 202 for notifications, 405 for GET.
@@ -26,16 +29,21 @@ START_CLIENT_TICK ──► Movement (re-presses the movement keys every tick, w
 - **Security**: bound to `127.0.0.1` only; the token is compared in constant time after SHA-256; `Host` must be localhost with this server's port and `Origin`, if present, must be local (against DNS rebinding); 1 MB body limit. The token is never logged.
 - **Threads**: game state may only be touched on the client thread, so tools queue work with `ClientThread.call` and wait (10-second timeout); waiting for messages, `settleMs` and similar run on MCP's virtual threads without blocking the game.
 - **Background mode**: mixins cancel `Minecraft.pauseIfInactive` (auto-pause when unfocused) and `MouseHandler.grabMouse`, and make `SoundEngine.calculateVolume` return 0. In memory only; `options.txt` is not changed.
+- **AI activity**: `McpProtocol` calls a listener before each tool; `Activity` keeps the last 5 calls (described as tool name plus key arguments, without `host` / `port`), drives the chat descriptions (rate limited; `SERVER` uses `ClientPacketListener.sendChat`, `LOCAL` uses `ChatComponent.addClientSystemMessage`) and the input lock. `InputLockKeyboardMixin` / `InputLockMouseMixin` cancel the user's key presses, typed characters, mouse buttons, scrolling, movement and file drops for 15 seconds after a call; releases always pass, Alt unlocks. MCP tools do not go through `KeyboardHandler` / `MouseHandler`, so they are not affected.
 - **Settings screen is for the user only**: `ScreenTools` refuses to operate `SettingsScreen`, so the AI cannot turn MCP off, change the port or turn off the privacy protection.
 - **Plain text first**: screens are read element by element as text (`ScreenTools` walks the `Screen`'s renderables / children); buttons are pressed through `onPress` with Enter and text fields filled with `setValue`, the same path as a player's input. Screenshots are only for when the look matters.
-- Minecraft 26.x is no longer obfuscated and Fabric's intermediary is `0.0.0`, so Loom's name mapping is not needed: the code compiles against Mojang's names and mixins need no refmap. MixinExtras is not on the compile classpath, so mixins only use `@Inject` / `@Redirect` / `@Accessor` / `@Invoker`; accessor methods are prefixed `advanceddummy$`.
+- **NeoForge**: the entry point `neoforge/AdvancedDummyNeoForge` (`@Mod`, client only) calls the shared code and forwards NeoForge events (client ticks, chat, GUI and screen rendering, shutdown). The modId is `abmpt_advanceddummy` (FML does not allow hyphens); `namespace = "abmpt-advanceddummy"` in `neoforge.mods.toml` keeps the resource and config paths. `platform/Platform` wraps the loader-specific config directory.
+- **Loopback**: NeoForge sets `java.net.preferIPv6Addresses=system`, so `InetAddress.getLoopbackAddress()` may return `::1`; `McpHttpServer` binds `127.0.0.1` explicitly.
+- Minecraft 26.x is no longer obfuscated: the code compiles against Mojang's names and mixins need no refmap. MixinExtras is not on the compile classpath, so mixins only use `@Inject` / `@Redirect` / `@Accessor` / `@Invoker`; accessor methods are prefixed `advanceddummy$`.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `src/main/java/.../AdvancedDummyClient.java` | Entry point: loads the config, registers message capture and tools, starts MCP |
-| `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties` (MCP on/off, port, background mode) and `token` (`abmpt-advanced_` + 32 bytes in hexadecimal) |
+| `src/main/java/.../neoforge/AdvancedDummyNeoForge.java` | NeoForge entry point; `META-INF/neoforge.mods.toml` |
+| `.../AdvancedDummyClient.java` | Shared start-up: loads the config, registers message capture and tools, starts MCP |
+| `.../activity/` | `Activity` (recent calls, chat descriptions, input lock; no Minecraft dependency), `ActivityConfig` (`activity.properties`), `ActivityHud` (top-right log) |
+| `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties` (MCP on/off, default off; port; background mode) and `token` (`abmpt-advanced_` + 32 bytes in hexadecimal) |
 | `.../McpService.java` | Starts and stops the MCP server and tracks its status and errors; the settings screen uses it to restart in place |
 | `.../ui/SettingsScreen.java`, `FlatWidgets.java` | In-game settings in a flat dark style (sidebar categories, section rows, no vanilla button sprites; the button on the Options screen is added by `mixin/OptionsScreenMixin`); texts in `assets/abmpt-advanceddummy/lang/` (en_us, zh_tw) |
 | `.../BackgroundMode.java` | Background mode (mixins: `MinecraftMixin`, `MouseHandlerMixin`, `SoundEngineMixin`, `ToastManagerMixin`) |
@@ -45,9 +53,11 @@ START_CLIENT_TICK ──► Movement (re-presses the movement keys every tick, w
 | `.../chat/` | Unsigned chat (replaces No Chat Reports; always on, its own mixin config `abmpt-advanceddummy-chat.mixins.json`): `ClientPacketListenerMixin` cancels `prepareKeyPair` / `setKeyPair` (no key, no chat session, so chat and commands take vanilla's unsigned path) and the insecure-server toast in `handleLogin`; `ChatTrustLevelMixin` drops the Not Secure / Modified chat tags |
 | `.../privacy/` | Fewer outgoing connections (an independent package unrelated to MCP): its own entry point `PrivacyClient`, settings in `privacy.properties`, mixin config `abmpt-advanceddummy-privacy.mixins.json` (applied or not by `PrivacyMixinPlugin` according to the setting), and `LocalUserApiService`, which replaces the account service |
 | `.../tools/` | Tool groups: `StatusTools`, `ConnectionTools`, `ChatTools`, `WindowTools`, `HudTools`, `ItemTools`, `BlockTools`, `EntityTools`, `EffectTools`, `ScreenTools` (screens, dialogs, anvil), `BookTools`, `MoveTools`, `ScreenshotTool`; `PlayerState` (effects, attributes and cooldowns for bot-status); shared helpers in `ToolSupport` |
-| `src/test/` | JUnit unit tests (no game needed): protocol, HTTP checks, message log, restarting the MCP server on the same port |
+| `src/test/` | JUnit unit tests (no game needed): protocol, HTTP checks, message log, restarting the MCP server on the same port, config defaults, activity log |
 | `tools/McDevSetup.java` | Downloads the client, libraries (and assets) from Mojang into `.mc/` |
-| `tools/dev-client/pom.xml`, `tools/run-client.ps1` | Start the development client |
+| `tools/run-neoforge.ps1` | Starts the NeoForge development client |
+
+The Fabric version (with `tools/run-client.ps1`) is kept on the `legacy/fabric` branch and is no longer maintained.
 
 `.mc/` (Mojang's files) and `run/` (the game directory, including the token) are not under version control.
 
@@ -60,19 +70,28 @@ java tools/McDevSetup.java 26.3           # first time: download the client and 
 mvn package                                # compile, run unit tests, write target/abmpt-advanceddummy-<version>.jar
 ```
 
-`pom.xml` references `com.mojang:minecraft-client` in `.mc/repo` as `provided` (the pom generated by `McDevSetup` lists every library), plus Fabric Loader and the Fabric API modules in use. The all-in-one `fabric-api` cannot be a Maven dependency (its `fabric-api-deprecated` is not on Maven), so individual modules are listed; when using a new module, take its version from `fabric-api-<version>.pom`.
+`pom.xml` references `com.mojang:minecraft-client` in `.mc/repo` as `provided` (the pom generated by `McDevSetup` lists every library), plus NeoForge's universal jar, the FML loader, the event bus, `mergetool:api` (`Dist`), `maven-artifact` and `sponge-mixin`, all `provided` without transitive dependencies. `sponge-mixin` is only published on `maven.fabricmc.net`.
 
 ## Development client
 
+First time: download the assets and install NeoForge with its official installer (both stay in `.mc/`, outside version control):
+
 ```powershell
-java tools/McDevSetup.java 26.3 --assets   # first time: also download the assets (about 600 MB)
-.\tools\run-client.ps1                      # build and start with the offline account AdvDummy
-.\tools\run-client.ps1 -Username Foo -Server 127.0.0.1:25565 -SkipBuild
+java tools/McDevSetup.java 26.3 --assets   # also download the assets (about 600 MB)
+Set-Content .mc\neoforge\launcher_profiles.json '{"profiles":{}}'
+java -jar <neoforge-26.3.0.119-installer.jar> --install-client .mc\neoforge
 ```
 
-The script starts Knot (`KnotClient`) directly instead of Loom's `runClient`; the game directory is `run/`, and this mod and Fabric API go into `run/mods/`. The token is in `run/config/abmpt-advanceddummy/token`.
+Then:
 
-When changing the Minecraft or Fabric version, update `pom.xml` (including each Fabric API module version), `tools/dev-client/pom.xml` (the Loader's library versions are in `fabric-loader-<version>.json` on `maven.fabricmc.net`), `tools/run-client.ps1` (Fabric API) and the default version in `tools/McDevSetup.java`. Minecraft also renames APIs between minor versions (for example 26.4 renamed `FormattedText.visit(consumer, style)` to `visitUnbounded`).
+```powershell
+.\tools\run-neoforge.ps1                      # build and start with the offline account AdvDummy, MCP on port 3411
+.\tools\run-neoforge.ps1 -Username Foo -Server 127.0.0.1:25565 -Port 3412 -SkipBuild
+```
+
+The script reads the installed version files, builds the classpath and starts `net.neoforged.fml.startup.Client` directly. The game directory is `run/neoforge/`; the script turns MCP on and writes the port into its `config.properties` (port 3411 by default, so it does not clash with a game on 3410). The token is in `run/neoforge/config/abmpt-advanceddummy/token`.
+
+When changing the Minecraft or NeoForge version, update `pom.xml` (`neoforge.version`, `fml.version`, `bus.version`), the version range in `neoforge.mods.toml`, `$NeoVersion` in `tools/run-neoforge.ps1` and the default version in `tools/McDevSetup.java`. Minecraft also renames APIs between minor versions (for example 26.4 renamed `FormattedText.visit(consumer, style)` to `visitUnbounded`).
 
 ## License
 

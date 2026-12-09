@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-10 ｜ 基於 commit：4b37242
+> 最後修改：2026-12-10 ｜ 基於 commit：4d3f4cf
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -13,12 +13,15 @@ AI 用戶端 ──HTTP POST /mcp（JSON-RPC，127.0.0.1 + Bearer token）──
                                                               │ 虛擬執行緒
                                                               ▼
                                                         McpProtocol ──► tools/*
+                                                              │ 呼叫通知（每次執行工具前）
+                                                              ▼
+                                                        Activity ──► ActivityHud（右上角）、聊天欄說明、輸入鎖定
                                                                           │ ClientThread.call（排到 client 主執行緒）
                                                                           ▼
                                                                    Minecraft 客戶端狀態
-Fabric 訊息事件 ──► ChatCapture ──► MessageLog（環形緩衝、id 游標、waitFor）
+NeoForge ClientChatReceivedEvent、TitleCaptureMixin ──► ChatCapture ──► MessageLog（環形緩衝、id 游標、waitFor）
 音效／粒子封包 ──► EffectCaptureMixin ──► EffectLog（最多 1000 筆，和訊息分開）
-START_CLIENT_TICK ──► Movement（每 tick 重新按住移動鍵、走向目標）
+ClientTickEvent.Pre ──► Movement（每 tick 重新按住移動鍵、走向目標）
 ```
 
 - **MCP 自己實作**，不用官方 Java SDK（會帶進約 9.6 MB 的 Jackson、Reactor、Jetty）。只支援 tools；無 session 的 Streamable HTTP：每個 POST 一則 JSON-RPC 訊息，直接回 `application/json`，通知回 202，GET 回 405。
@@ -26,16 +29,21 @@ START_CLIENT_TICK ──► Movement（每 tick 重新按住移動鍵、走向�
 - **安全**：只綁定 `127.0.0.1`；token 以 SHA-256 後固定時間比對；`Host` 必須是本機加本服務埠號、`Origin` 有的話必須是本機（防 DNS rebinding）；body 上限 1 MB。token 不寫進 log。
 - **執行緒**：遊戲狀態只能在 client 主執行緒存取，工具一律透過 `ClientThread.call` 排進去並等待（逾時 10 秒）；等待訊息、`settleMs` 等在 MCP 的虛擬執行緒上進行，不卡住遊戲。
 - **背景模式**：mixin 取消 `Minecraft.pauseIfInactive`（失焦自動暫停）、`MouseHandler.grabMouse`（鎖滑鼠），並讓 `SoundEngine.calculateVolume` 回傳 0。只在記憶體中生效，不改 `options.txt`。
+- **AI 動作**：`McpProtocol` 在執行每個工具前通知；`Activity` 保留最近 5 次呼叫（工具名稱加重點參數，不含 `host`／`port`），並負責聊天欄說明（有頻率限制；`SERVER` 用 `ClientPacketListener.sendChat`，`LOCAL` 用 `ChatComponent.addClientSystemMessage`）與輸入鎖定。`InputLockKeyboardMixin`／`InputLockMouseMixin` 在呼叫後 15 秒內取消使用者的按鍵、輸入字元、滑鼠按鈕、滾輪、移動與拖放檔案；放開一律放行，Alt 解除。MCP 工具不經過 `KeyboardHandler`／`MouseHandler`，不受影響。
 - **設定畫面只給使用者**：`ScreenTools` 拒絕操作 `SettingsScreen`，AI 不能關掉 MCP、改埠號或關掉隱私保護。
 - **純文字優先**：畫面以元件為單位讀成文字（`ScreenTools` 走訪 `Screen` 的 renderables／children），按鈕以 Enter 觸發 `onPress`、輸入框以 `setValue` 填寫，和玩家操作走同一條路徑；只有要看外觀時才截圖。
-- 26.x 的 Minecraft 不再混淆，Fabric 的 intermediary 是 `0.0.0`，所以不需要 Loom 做名稱對應，直接以 Mojang 的名稱編譯；mixin 也不需要 refmap。MixinExtras 不在編譯 classpath，mixin 只用 `@Inject`／`@Redirect`／`@Accessor`／`@Invoker`；accessor 方法名稱加 `advanceddummy$` 前綴。
+- **NeoForge**：進入點 `neoforge/AdvancedDummyNeoForge`（`@Mod`，只在客戶端）呼叫共用程式碼，並轉發 NeoForge 事件（client tick、聊天、GUI 與畫面繪製、關閉遊戲）。modId 是 `abmpt_advanceddummy`（FML 不允許連字號），`neoforge.mods.toml` 以 `namespace = "abmpt-advanceddummy"` 保留資源與設定路徑。`platform/Platform` 包住載入器相依的設定目錄。
+- **本機位址**：NeoForge 設定 `java.net.preferIPv6Addresses=system`，`InetAddress.getLoopbackAddress()` 可能回傳 `::1`，所以 `McpHttpServer` 明確綁定 `127.0.0.1`。
+- 26.x 的 Minecraft 不再混淆，直接以 Mojang 的名稱編譯；mixin 也不需要 refmap。MixinExtras 不在編譯 classpath，mixin 只用 `@Inject`／`@Redirect`／`@Accessor`／`@Invoker`；accessor 方法名稱加 `advanceddummy$` 前綴。
 
 ## 目錄
 
 | 路徑 | 內容 |
 |---|---|
-| `src/main/java/.../AdvancedDummyClient.java` | 進入點：讀設定、註冊訊息擷取與工具、啟動 MCP |
-| `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties`（MCP 開關、埠號、背景模式）與 `token`（`abmpt-advanced_` + 32 bytes 十六進位） |
+| `src/main/java/.../neoforge/AdvancedDummyNeoForge.java` | NeoForge 進入點；`META-INF/neoforge.mods.toml` |
+| `.../AdvancedDummyClient.java` | 共用的啟動：讀設定、註冊訊息擷取與工具、啟動 MCP |
+| `.../activity/` | `Activity`（最近的呼叫、聊天欄說明、輸入鎖定；不依賴 Minecraft）、`ActivityConfig`（`activity.properties`）、`ActivityHud`（右上角紀錄） |
+| `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties`（MCP 開關，預設關閉；埠號；背景模式）與 `token`（`abmpt-advanced_` + 32 bytes 十六進位） |
 | `.../McpService.java` | MCP 服務的啟動、停止、狀態與錯誤；設定畫面用它當場重新啟動 |
 | `.../ui/SettingsScreen.java`、`FlatWidgets.java` | 遊戲內設定，扁平深色風格（側欄分類、分區設定列，不用原版按鈕貼圖；由 `mixin/OptionsScreenMixin` 在選項畫面加入按鈕）；文字在 `assets/abmpt-advanceddummy/lang/`（en_us、zh_tw） |
 | `.../BackgroundMode.java` | 背景模式（mixin：`MinecraftMixin`、`MouseHandlerMixin`、`SoundEngineMixin`、`ToastManagerMixin`） |
@@ -45,9 +53,11 @@ START_CLIENT_TICK ──► Movement（每 tick 重新按住移動鍵、走向�
 | `.../chat/` | 聊天不簽章（取代 No Chat Reports；一律開啟，自己的 mixin 設定檔 `abmpt-advanceddummy-chat.mixins.json`）：`ClientPacketListenerMixin` 取消 `prepareKeyPair`／`setKeyPair`（沒有金鑰、沒有聊天 session，聊天與指令走原版的未簽章路徑）與 `handleLogin` 的不安全伺服器提示；`ChatTrustLevelMixin` 不加「不安全」「已修改」標記 |
 | `.../privacy/` | 減少對外連線（和 MCP 無關的獨立套件）：自己的進入點 `PrivacyClient`、設定 `privacy.properties`、mixin 設定檔 `abmpt-advanceddummy-privacy.mixins.json`（以 `PrivacyMixinPlugin` 依設定決定是否套用）、取代帳號服務的 `LocalUserApiService` |
 | `.../tools/` | 各組工具：`StatusTools`、`ConnectionTools`、`ChatTools`、`WindowTools`、`HudTools`、`ItemTools`、`BlockTools`、`EntityTools`、`EffectTools`、`ScreenTools`（畫面、Dialog、鐵砧）、`BookTools`、`MoveTools`、`ScreenshotTool`；`PlayerState`（bot-status 的效果、屬性、冷卻）；共用輔助在 `ToolSupport` |
-| `src/test/` | JUnit 單元測試（不需要遊戲）：協定、HTTP 檢查、訊息紀錄、MCP 服務在同一個埠重新啟動 |
+| `src/test/` | JUnit 單元測試（不需要遊戲）：協定、HTTP 檢查、訊息紀錄、MCP 服務在同一個埠重新啟動、設定預設值、動作紀錄 |
 | `tools/McDevSetup.java` | 從 Mojang 下載客戶端、函式庫（與 assets）到 `.mc/` |
-| `tools/dev-client/pom.xml`、`tools/run-client.ps1` | 啟動開發用客戶端 |
+| `tools/run-neoforge.ps1` | 啟動 NeoForge 開發用客戶端 |
+
+Fabric 版（含 `tools/run-client.ps1`）保留在 `legacy/fabric` 分支，不再維護。
 
 `.mc/`（Mojang 的檔案）與 `run/`（遊戲目錄，含 token）都不進版本控制。
 
@@ -60,19 +70,28 @@ java tools/McDevSetup.java 26.3           # 第一次：下載客戶端與函式
 mvn package                                # 編譯、單元測試，輸出 target/abmpt-advanceddummy-<版本>.jar
 ```
 
-`pom.xml` 以 `provided` 引用 `.mc/repo` 裡的 `com.mojang:minecraft-client`（`McDevSetup` 產生的 pom 列出所有函式庫）、Fabric Loader 與用到的 Fabric API 模組。Fabric API 的整合包 `fabric-api` 不能當 Maven 相依（其中的 `fabric-api-deprecated` 在 Maven 上找不到），所以只列出個別模組；新增用到的模組時，版本從 `fabric-api-<版本>.pom` 查。
+`pom.xml` 以 `provided` 引用 `.mc/repo` 裡的 `com.mojang:minecraft-client`（`McDevSetup` 產生的 pom 列出所有函式庫），以及 NeoForge 的 universal jar、FML loader、事件匯流排、`mergetool:api`（`Dist`）、`maven-artifact` 與 `sponge-mixin`，全部 `provided` 且不帶傳遞相依。`sponge-mixin` 只發布在 `maven.fabricmc.net`。
 
 ## 開發用客戶端
 
+第一次：下載 assets，並用 NeoForge 官方安裝器安裝客戶端（兩者都放在 `.mc/`，不進版本控制）：
+
 ```powershell
-java tools/McDevSetup.java 26.3 --assets   # 第一次：另外下載 assets（約 600 MB）
-.\tools\run-client.ps1                      # 建置並以離線帳號 AdvDummy 啟動
-.\tools\run-client.ps1 -Username Foo -Server 127.0.0.1:25565 -SkipBuild
+java tools/McDevSetup.java 26.3 --assets   # 另外下載 assets（約 600 MB）
+Set-Content .mc\neoforge\launcher_profiles.json '{"profiles":{}}'
+java -jar <neoforge-26.3.0.119-installer.jar> --install-client .mc\neoforge
 ```
 
-腳本以 Knot（`KnotClient`）直接啟動，取代 Loom 的 `runClient`；遊戲目錄是 `run/`，本模組與 Fabric API 放進 `run/mods/`。token 在 `run/config/abmpt-advanceddummy/token`。
+之後：
 
-更換 Minecraft 或 Fabric 版本時，要同時改 `pom.xml`（含 Fabric API 各模組版本）、`tools/dev-client/pom.xml`（Loader 的 libraries 版本見 `maven.fabricmc.net` 上的 `fabric-loader-<版本>.json`）、`tools/run-client.ps1`（Fabric API）、`tools/McDevSetup.java` 的預設版本。小版本之間 Minecraft 的 API 也會改名（例如 26.4 把 `FormattedText.visit(consumer, style)` 改名為 `visitUnbounded`）。
+```powershell
+.\tools\run-neoforge.ps1                      # 建置並以離線帳號 AdvDummy 啟動，MCP 在 3411 埠
+.\tools\run-neoforge.ps1 -Username Foo -Server 127.0.0.1:25565 -Port 3412 -SkipBuild
+```
+
+腳本讀安裝好的版本檔組出 classpath，直接啟動 `net.neoforged.fml.startup.Client`。遊戲目錄是 `run/neoforge/`；腳本會在其中的 `config.properties` 開啟 MCP 並寫入埠號（預設 3411，不和 3410 的遊戲衝突）。token 在 `run/neoforge/config/abmpt-advanceddummy/token`。
+
+更換 Minecraft 或 NeoForge 版本時，要同時改 `pom.xml`（`neoforge.version`、`fml.version`、`bus.version`）、`neoforge.mods.toml` 的版本範圍、`tools/run-neoforge.ps1` 的 `$NeoVersion`、`tools/McDevSetup.java` 的預設版本。小版本之間 Minecraft 的 API 也會改名（例如 26.4 把 `FormattedText.visit(consumer, style)` 改名為 `visitUnbounded`）。
 
 ## 授權
 

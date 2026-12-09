@@ -44,7 +44,7 @@ public record DummyConfig(boolean mcpEnabled, int port, boolean backgroundMode, 
                 props.load(r);
             }
         } else {
-            props.setProperty("mcpEnabled", "true");
+            props.setProperty("mcpEnabled", "false"); // 預設關閉，使用者在設定畫面開啟
             props.setProperty("port", Integer.toString(DEFAULT_PORT));
             props.setProperty("backgroundMode", "true");
             try (Writer w = Files.newBufferedWriter(propsFile, StandardCharsets.UTF_8)) {
@@ -62,7 +62,7 @@ public record DummyConfig(boolean mcpEnabled, int port, boolean backgroundMode, 
         String bg = props.getProperty("backgroundMode", "true").trim();
         if (!bg.equals("true") && !bg.equals("false")) throw new IOException("config.properties: backgroundMode must be true or false");
         boolean backgroundMode = Boolean.parseBoolean(bg);
-        String mcp = props.getProperty("mcpEnabled", "true").trim();
+        String mcp = props.getProperty("mcpEnabled", "false").trim();
         if (!mcp.equals("true") && !mcp.equals("false")) throw new IOException("config.properties: mcpEnabled must be true or false");
         boolean mcpEnabled = Boolean.parseBoolean(mcp);
 

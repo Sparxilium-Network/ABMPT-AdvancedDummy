@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.sparxilium.abmpt.advanceddummy;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
+import net.sparxilium.abmpt.advanceddummy.activity.Activity;
+import net.sparxilium.abmpt.advanceddummy.activity.ActivityConfig;
 import net.sparxilium.abmpt.advanceddummy.game.ChatCapture;
 import net.sparxilium.abmpt.advanceddummy.game.MessageLog;
 import net.sparxilium.abmpt.advanceddummy.game.ToastCapture;
@@ -63,6 +69,8 @@ public final class AdvancedDummyClient {
         }
 
         BackgroundMode.set(config.backgroundMode());
+        ActivityConfig.load(configDir.resolve(MOD_ID));
+        Activity.setAnnouncer(AdvancedDummyClient::announce);
         MessageLog log = new MessageLog(500);
         chat = new ChatCapture(log);
         ChatCapture.instance = chat;
@@ -83,6 +91,20 @@ public final class AdvancedDummyClient {
         new MoveTools(log).register(protocol);
         new ScreenshotTool().register(protocol);
 
+        protocol.setCallListener(Activity::onToolCall);
         McpService.init(protocol, configDir.resolve(MOD_ID), config, LOG).start();
+    }
+
+    /** 在聊天欄說明 AI 正在做什麼：送到伺服器，或只顯示在自己的聊天欄。在遊戲執行緒執行。 */
+    private static void announce(String text, boolean toServer) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> {
+            if (toServer) {
+                ClientPacketListener connection = mc.getConnection();
+                if (connection != null && mc.player != null) connection.sendChat(text);
+            } else {
+                mc.gui.hud.getChat().addClientSystemMessage(Component.literal(text).withStyle(ChatFormatting.GRAY));
+            }
+        });
     }
 }

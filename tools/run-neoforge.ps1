@@ -9,7 +9,7 @@
 # 用法：
 #   .\tools\run-neoforge.ps1 [-Username AdvDummy] [-Server host:port] [-Port 3411] [-SkipBuild]
 #
-# 遊戲目錄是 run/neoforge/（不進版本控制）。本腳本會把 MCP 埠寫進該目錄的設定檔，
+# 遊戲目錄是 run/neoforge/（不進版本控制）。本腳本會在該目錄的設定檔開啟 MCP（模組預設關閉）並寫入埠號，
 # 預設 3411，避免和自己平常玩的遊戲（3410）衝突。
 
 param(
@@ -44,15 +44,15 @@ New-Item -ItemType Directory -Force $Mods | Out-Null
 Get-ChildItem $Mods -Filter "abmpt-advanceddummy-*.jar" | Remove-Item -Force
 Copy-Item (Get-ChildItem "target" -Filter "abmpt-advanceddummy-*.jar" | Where-Object { $_.Name -notlike "*sources*" } | Select-Object -First 1).FullName $Mods
 
-# MCP 埠：沒有設定檔時建立，有的話只改 port 這一行（token 由模組自己產生）
+# 開發用客戶端一律開啟 MCP（模組預設關閉）並使用指定的埠；其他設定保留（token 由模組自己產生）
 $CfgDir = Join-Path $RunDir "config/abmpt-advanceddummy"
 $Cfg = Join-Path $CfgDir "config.properties"
 New-Item -ItemType Directory -Force $CfgDir | Out-Null
 if (Test-Path $Cfg) {
-    $lines = Get-Content $Cfg | Where-Object { $_ -notmatch '^port=' }
-    Set-Content $Cfg ($lines + "port=$Port")
+    $lines = @(Get-Content $Cfg | Where-Object { $_ -notmatch '^(port|mcpEnabled)=' })
+    Set-Content $Cfg ($lines + "port=$Port" + "mcpEnabled=true")
 } else {
-    Set-Content $Cfg "port=$Port"
+    Set-Content $Cfg @("port=$Port", "mcpEnabled=true")
 }
 
 # 判斷函式庫規則是否允許 Windows

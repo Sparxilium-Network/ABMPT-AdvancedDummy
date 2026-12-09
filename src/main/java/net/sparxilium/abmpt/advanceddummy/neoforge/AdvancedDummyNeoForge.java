@@ -9,11 +9,14 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.McpService;
+import net.sparxilium.abmpt.advanceddummy.activity.ActivityHud;
 import net.sparxilium.abmpt.advanceddummy.game.ChatCapture;
 import net.sparxilium.abmpt.advanceddummy.game.Movement;
 import net.sparxilium.abmpt.advanceddummy.game.ToastCapture;
@@ -43,6 +46,11 @@ public final class AdvancedDummyNeoForge {
             ToastCapture.flushRecipes();
         });
         bus.addListener(ClientChatReceivedEvent.class, AdvancedDummyNeoForge::onChat);
+        // 右上角 AI 動作紀錄：遊戲畫面上，或畫在其他畫面之上
+        bus.addListener(RenderGuiEvent.Post.class, e -> {
+            if (Minecraft.getInstance().gui.screen() == null) ActivityHud.extract(e.getGuiGraphics());
+        });
+        bus.addListener(ScreenEvent.Render.Post.class, e -> ActivityHud.extract(e.getGuiGraphics()));
         bus.addListener(GameShuttingDownEvent.class, e -> {
             McpService mcp = McpService.get();
             if (mcp != null) mcp.stop();

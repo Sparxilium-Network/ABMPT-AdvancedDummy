@@ -30,7 +30,9 @@
     "ItemDisplayWidgetAccessor",
     "DeathScreenAccessor",
     "BookViewScreenAccessor",
-    "TitleCaptureMixin"
+    "TitleCaptureMixin",
+    "InputLockKeyboardMixin",
+    "InputLockMouseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

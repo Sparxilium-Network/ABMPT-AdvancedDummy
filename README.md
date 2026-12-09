@@ -2,16 +2,16 @@
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: 4b37242
+> Last modified: 2026-12-10 | Base commit: 4d3f4cf
 
 English | [繁體中文](README.zh-TW.md)
 
 > [!WARNING]
 > **Proof of concept. Do not use in production.** The mod lets a local AI play the game as you through MCP (chat, run commands, click GUIs, take screenshots). The server only listens on `127.0.0.1` and requires a token, but any local program with the token can control this client. Use it only in a development and test environment.
 
-Runs an MCP server inside a real Minecraft client (Fabric) so that AI agents (Claude Code, Codex CLI, Gemini CLI and others) can do plugin acceptance tests as a real player. Tool names and parameters follow [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy), so the same test scripts run on both. It also does what TestDummy cannot: read and operate any screen as plain text (server dialogs, anvil rename, confirm, disconnect, death, books), walk with the movement keys, record the sounds and particles the server plays, full item components, player effects and attributes, more GUI click modes, and screenshots.
+Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (Claude Code, Codex CLI, Gemini CLI and others) can do plugin acceptance tests as a real player. Tool names and parameters follow [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy), so the same test scripts run on both. It also does what TestDummy cannot: read and operate any screen as plain text (server dialogs, anvil rename, confirm, disconnect, death, books), walk with the movement keys, record the sounds and particles the server plays, full item components, player effects and attributes, more GUI click modes, and screenshots.
 
-- Supported: Minecraft **26.3**, Fabric Loader 0.20.1 or later, Fabric API. Other server versions are handled by ViaVersion on the server.
+- Supported: Minecraft **26.3**, NeoForge 26.3.0 or later (26.3.x). Other server versions are handled by ViaVersion on the server. The older Fabric version is kept on the `legacy/fabric` branch and is no longer maintained.
 - Unsigned chat (built in, replaces No Chat Reports): the chat-signing key is never fetched, so chat messages and commands are sent unsigned, and the "Not Secure" / "Modified" chat markers and the "chat messages can't be verified" toast are hidden. Servers that enforce secure chat (`enforce-secure-profile=true` in online mode) may refuse chat from this client.
 - Runs in background mode by default: when the window is unfocused or minimized there is no pause menu, the mouse is never grabbed, there is no sound and no toasts (advancements, tutorials, recipes and system toasts are still recorded in the message log).
 - Skips the accessibility onboarding screen at startup, and the "Third-Party Online Play" warning when you click Multiplayer (neither changes `options.txt`).
@@ -19,9 +19,10 @@ Runs an MCP server inside a real Minecraft client (Fabric) so that AI agents (Cl
 
 ## Installation
 
-1. Create a Minecraft 26.3 Fabric instance in your launcher and install Fabric API.
+1. Create a Minecraft 26.3 NeoForge instance in your launcher.
 2. Put `abmpt-advanceddummy-<version>.jar` into the instance's `mods/` folder.
-3. Start the game. The first start creates `config/abmpt-advanceddummy/token` (the access token) and `config.properties`.
+3. Start the game. The first start creates `config/abmpt-advanceddummy/token` (the access token), `config.properties` and `activity.properties`.
+4. **MCP is off by default.** Open Options → ABMPT-AdvancedDummy… (or Mods → ABMPT-AdvancedDummy → Config), turn MCP on and press Apply.
 
 ## Setting up the AI client
 
@@ -45,15 +46,26 @@ Never commit a file that contains the token (add `.mcp.json` to `.gitignore`).
 
 ### In-game settings
 
-Options → "ABMPT-AdvancedDummy…" at the bottom opens a flat dark settings screen with two categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port and Copy MCP Config. **Client**: background mode and Block Mojang Services. Click a row to toggle it; Apply and Done are in the bottom-right corner. MCP and background mode take effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
+Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with three categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port and Copy MCP Config. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
 
 Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 
 | Setting | Default | Description |
 |---|---|---|
-| `mcpEnabled` | `true` | Start the MCP server |
+| `mcpEnabled` | `false` | Start the MCP server |
 | `port` | `3410` | MCP port (always bound to 127.0.0.1) |
 | `backgroundMode` | `true` | No pause menu, no mouse grab and no sound when unfocused or minimized |
+
+### AI activity
+
+Stored in `config/abmpt-advanceddummy/activity.properties`:
+
+| Setting | Default | Description |
+|---|---|---|
+| `hud` | `FADE` | Activity log in the top right corner: the last 5 tool calls (tool name and key arguments; connection addresses are never shown). `FADE` hides each line after 10 seconds, `PINNED` keeps them, `OFF` hides the log |
+| `chatTarget` | `OFF` | Describe each action in chat as `[AI] …`. `LOCAL` shows it only in your own chat; `SERVER` really sends it as a chat message (other players see it, it shows up in `read-chat`, rate limited to one message per second and no repeats within 3 seconds; `send-chat` itself is not described) |
+| `chatScope` | `ACTIONS` | `ACTIONS` skips read-only tools (`read-chat`, `get-screen`, `bot-status` and so on); `ALL` describes every call |
+| `inputLock` | `true` | For 15 seconds after each MCP tool call, your keyboard, mouse clicks, scrolling and mouse movement are ignored so you cannot disturb a test by accident. A notice in the top right shows the remaining time. Press **Alt** to unlock until the next MCP call. Releasing keys and buttons always goes through, so nothing gets stuck |
 
 ### Fewer outgoing connections
 

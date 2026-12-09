@@ -11,7 +11,7 @@
     <packaging>jar</packaging>
 
     <name>ABMPT-AdvancedDummy</name>
-    <description>Fabric client mod that exposes the real Minecraft client to AI agents over MCP.</description>
+    <description>NeoForge client mod that exposes the real Minecraft client to AI agents over MCP.</description>
 
     <licenses>
         <license>

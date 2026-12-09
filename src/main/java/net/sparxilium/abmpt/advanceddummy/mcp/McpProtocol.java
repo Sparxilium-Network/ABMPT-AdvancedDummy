@@ -10,6 +10,7 @@ import com.google.gson.JsonPrimitive;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -25,12 +26,18 @@ public final class McpProtocol {
     private final String instructions;
     private final Map<String, Tool> tools = new LinkedHashMap<>();
     private final Consumer<String> errorLog;
+    private volatile BiConsumer<String, JsonObject> callListener;
 
     public McpProtocol(String serverName, String serverVersion, String instructions, Consumer<String> errorLog) {
         this.serverName = serverName;
         this.serverVersion = serverVersion;
         this.instructions = instructions;
         this.errorLog = errorLog;
+    }
+
+    /** 每次工具呼叫（執行前）通知，給動作紀錄與輸入鎖定使用。 */
+    public void setCallListener(BiConsumer<String, JsonObject> listener) {
+        this.callListener = listener;
     }
 
     public void register(Tool tool) {
@@ -110,6 +117,14 @@ public final class McpProtocol {
         if (tool == null) return error(id, -32602, "Unknown tool: " + name);
         JsonObject args = params.has("arguments") && params.get("arguments").isJsonObject()
                 ? params.getAsJsonObject("arguments") : new JsonObject();
+        BiConsumer<String, JsonObject> listener = callListener;
+        if (listener != null) {
+            try {
+                listener.accept(name, args);
+            } catch (RuntimeException e) {
+                errorLog.accept("Activity listener failed: " + e);
+            }
+        }
         ToolResult tr;
         try {
             tr = tool.handler().call(args);

@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.BackgroundMode;
 import net.sparxilium.abmpt.advanceddummy.McpService;
+import net.sparxilium.abmpt.advanceddummy.activity.ActivityConfig;
 import net.sparxilium.abmpt.advanceddummy.privacy.PrivacyConfig;
 import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Category;
 import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Flat;
@@ -22,8 +23,8 @@ import java.io.IOException;
 import java.util.function.Supplier;
 
 /**
- * 遊戲內設定（選項 → ABMPT-AdvancedDummy）：左邊分類（MCP 服務、客戶端），右邊分區的設定列，右下角套用與完成。
- * 扁平深色風格，不用原版的方塊按鈕。MCP 與背景模式按「套用」或「完成」時當場生效；減少對外連線要重新啟動遊戲。
+ * 遊戲內設定（選項 → ABMPT-AdvancedDummy）：左邊分類（MCP 服務、AI 動作、客戶端），右邊分區的設定列，右下角套用與完成。
+ * 扁平深色風格，不用原版的方塊按鈕。MCP、AI 動作與背景模式按「套用」或「完成」時當場生效；減少對外連線要重新啟動遊戲。
  * 只給使用者操作：MCP 工具不能操作這個畫面（見 ScreenTools）。
  */
 public final class SettingsScreen extends Screen {
@@ -42,6 +43,10 @@ public final class SettingsScreen extends Screen {
     private String port;
     private boolean background;
     private boolean blockMojang;
+    private ActivityConfig.Hud hud;
+    private ActivityConfig.ChatTarget chatTarget;
+    private ActivityConfig.ChatScope chatScope;
+    private boolean inputLock;
     private Component message = Component.empty();
     private int messageColor = FlatWidgets.ON;
 
@@ -58,13 +63,18 @@ public final class SettingsScreen extends Screen {
         port = Integer.toString(mcp == null ? 3410 : mcp.port());
         background = BackgroundMode.enabled();
         blockMojang = PrivacyConfig.saved();
+        ActivityConfig.Values a = ActivityConfig.get();
+        hud = a.hud();
+        chatTarget = a.chatTarget();
+        chatScope = a.chatScope();
+        inputLock = a.inputLock();
     }
 
     @Override
     protected void init() {
         // 側欄：分類
         int y = MARGIN + 40;
-        String[] names = {"mcp", "client"};
+        String[] names = {"mcp", "activity", "client"};
         for (int i = 0; i < names.length; i++) {
             int index = i;
             addRenderableWidget(new Category(MARGIN, y, SIDEBAR, Component.translatable(KEY + names[i]),
@@ -103,6 +113,31 @@ public final class SettingsScreen extends Screen {
             copy.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.copyToken.tooltip")));
             copy.active = mcp != null;
             y += ROW;
+        } else if (category == 1) {
+            y = section(y, "activity");
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "activity.hud"),
+                    () -> Component.translatable(KEY + "activity.hud." + lower(hud)),
+                    () -> hud == ActivityConfig.Hud.OFF ? FlatWidgets.OFF : FlatWidgets.ON, () -> hud = next(hud)))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "activity.hud.tooltip")));
+            y += ROW;
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "activity.chat"),
+                    () -> Component.translatable(KEY + "activity.chat." + lower(chatTarget)),
+                    () -> switch (chatTarget) {
+                        case OFF -> FlatWidgets.OFF;
+                        case LOCAL -> FlatWidgets.ON;
+                        case SERVER -> FlatWidgets.WARN;
+                    }, () -> chatTarget = next(chatTarget)))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "activity.chat.tooltip")));
+            y += ROW;
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "activity.scope"),
+                    () -> Component.translatable(KEY + "activity.scope." + lower(chatScope)),
+                    () -> chatTarget == ActivityConfig.ChatTarget.OFF ? FlatWidgets.DIM : FlatWidgets.TEXT, () -> chatScope = next(chatScope)))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "activity.scope.tooltip")));
+            y += ROW;
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "activity.lock"),
+                    () -> onOff(inputLock), () -> inputLock ? FlatWidgets.ON : FlatWidgets.OFF, () -> inputLock = !inputLock))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "activity.lock.tooltip")));
+            y += ROW;
         } else {
             y = section(y, "client");
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "background"),
@@ -131,6 +166,19 @@ public final class SettingsScreen extends Screen {
     private int section(int y, String key) {
         addRenderableWidget(new Label(contentX, y, contentWidth, 16, () -> Component.translatable(KEY + key), () -> FlatWidgets.ACCENT, true));
         return y + 18;
+    }
+
+    private static String lower(Enum<?> e) {
+        return e.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static <E extends Enum<E>> E next(E e) {
+        E[] all = e.getDeclaringClass().getEnumConstants();
+        return all[(e.ordinal() + 1) % all.length];
+    }
+
+    private ActivityConfig.Values activity() {
+        return new ActivityConfig.Values(hud, chatTarget, chatScope, inputLock);
     }
 
     private static Component onOff(boolean on) {
@@ -169,6 +217,7 @@ public final class SettingsScreen extends Screen {
     /** 有沒有還沒套用的變更。 */
     private boolean dirty() {
         if (background != BackgroundMode.enabled() || blockMojang != PrivacyConfig.saved()) return true;
+        if (!activity().equals(ActivityConfig.get())) return true;
         if (mcp == null) return false;
         return mcpEnabled != mcp.enabled() || !port.trim().equals(Integer.toString(mcp.port()));
     }
@@ -189,6 +238,7 @@ public final class SettingsScreen extends Screen {
             if (mcp != null) mcp.apply(mcpEnabled, p, background);
             else BackgroundMode.set(background);
             if (blockMojang != PrivacyConfig.saved()) PrivacyConfig.save(blockMojang);
+            if (!activity().equals(ActivityConfig.get())) ActivityConfig.save(activity());
         } catch (IOException e) {
             message = Component.translatable(KEY + "saveFailed", e.getMessage());
             messageColor = FlatWidgets.OFF;

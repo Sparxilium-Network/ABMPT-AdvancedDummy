@@ -21,3 +21,9 @@
 - 載入、MCP 啟動、bot-status、get-screen、screenshot、connect、send-chat、run-command、read-chat（含 /msg、tellraw）、title、subtitle、action bar、press-keys、get-hud、list-inventory 正常。log 無 mixin 錯誤。
 - 使用者在自己的 NeoForge 26.3.0.117 實例確認設定畫面與 MCP 連線正常。
 - 未驗證：toast、音效粒子、GUI 點擊、背景模式、隱私阻擋在 NeoForge 下的實際效果。
+
+## 轉為主線（2026-12-10）
+- 使用者決定：Fabric 不再維護。原本的 Fabric `main` 改名為 `legacy/fabric`，`neoforge` 改名為 `main`（只改本機，未 push）。
+- main 移除 Fabric 專用的 `tools/run-client.ps1`、`tools/dev-client/pom.xml`；README、PROJECT-DEV 改寫為 NeoForge。
+- 外洩檢查（全部歷史）：沒有內部 IP、token、密碼、Minecraft 程式碼或資源；唯一的二進位檔是自己的圖示。測試裡的 token 是假值，NCR 的 SHA-512 是公開檔案的雜湊。commit 作者是使用者自己的 git 身分。
+- NeoForge 下補測：GUI 點擊（開箱子、拿起放下、右鍵分半、shift 快速移動）、背景模式（最小化時不暫停、不鎖滑鼠，動作照常）、從標題畫面「離開遊戲」時 MCP 停止（埠 1 秒內釋放、程序結束碼 0；觸發離開的那次 click-screen 呼叫因伺服器關閉而沒有回應）。
