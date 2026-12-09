@@ -32,8 +32,8 @@
 | `read-chat` | `sinceId`、`limit`（預設 50）、`types`、`match`、`ignoreCase`、`includeJson`、`format` | 讀取訊息紀錄。`includeJson` 附上遊戲解析後的完整 chat component（含 `click_event`、`hover_event`）。 |
 | `wait-for-message` | `match`、`ignoreCase`、`sinceId`、`types`、`timeoutMs`（預設 10000）、`format` | 等待符合的訊息。 |
 | `list-inventory` | `details`、`format` | 背包物品：格位（0–8 快捷欄、9–35 背包、36–39 裝備、40 副手）、物品 id、數量、顯示名稱、lore。`details: true` 另外以 SNBT 列出和預設不同的 components（附魔、`custom_model_data`、`custom_data`、屬性修飾值、耐久等）。 |
-| `get-window` | `details`、`format` | 目前開啟的容器或插件 GUI：標題、選單類型、容器格數與物品（不含玩家背包部分）；鐵砧加上經驗花費。`details` 同 `list-inventory`。 |
-| `click-window` | `slot`、`mode`、`button`（`left`／`right`）、`shift`、`hotbar`、`slots`、`waitMs`（預設 500）、`format` | 像玩家一樣點擊格子，回傳點擊後的視窗與收到的訊息。`mode`：`click`（預設；`slot: -999` 把游標上的物品丟到視窗外）、`swap`（在格子上按數字鍵，`hotbar` 0–8，40 為副手／F）、`double`（雙擊收集同種物品）、`drop`（Q，`button: right` 為 Ctrl+Q 整疊）、`drag`（拿著物品拖過 `slots`：左鍵平均分、右鍵每格一個）、`clone`（中鍵，只限創造）。 |
+| `get-window` | `details`、`format` | 目前開啟的容器或插件 GUI：標題、選單類型、容器格數與物品（不含玩家背包部分），以及你的背包在這個視窗裡的格號（主背包與快捷欄範圍）。以文字顯示、不用截圖：熔爐／煙燻爐／高爐是否在燒、燒製進度與燃料；釀造台進度與烈焰粉燃料；鐵砧花費；附魔台三個選項（提示的附魔、需要等級、青金石與等級花費、是否付得起）；切石機與織布機的編號選項；合成器停用的格子。`details` 同 `list-inventory`。 |
+| `click-window` | `slot`、`mode`、`button`（`left`／`right`）、`shift`、`hotbar`、`slots`、`option`、`waitMs`（預設 500）、`format` | 像玩家一樣點擊格子，回傳點擊後的視窗與收到的訊息。`mode`：`click`（預設；`slot: -999` 把游標上的物品丟到視窗外）、`swap`（在格子上按數字鍵，`hotbar` 0–8，40 為副手／F）、`double`（雙擊收集同種物品）、`drop`（Q，`button: right` 為 Ctrl+Q 整疊）、`drag`（拿著物品拖過 `slots`：左鍵平均分、右鍵每格一個）、`clone`（中鍵，只限創造）、`option`（按畫面上的選項：附魔台 `option` 0–2，或 `get-window` 列出的切石機／織布機選項編號）、`toggle`（合成器：開關空的格子 0–8）。 |
 | `close-window` | — | 關閉目前的視窗或畫面。 |
 | `open-inventory` | — | **TestDummy 沒有的功能。** 像按 E 一樣打開自己的背包，之後可用 `get-window`／`click-window` 操作：格 0 是合成成品，1-4 是 2x2 合成格，5-8 盔甲，9-35 主背包，36-44 快捷欄，45 副手。 |
 | `craft` | `item`、`count`（預設 1，最多 64）、`method`（`auto`、`book`、`manual`）、`grid`、`format` | **TestDummy 沒有的功能。** 像玩家一樣合成：用已開啟的工作台，或背包的 2x2 合成格（沒開視窗時自動打開背包）。`auto` 先像點配方書一樣讓伺服器擺材料，伺服器沒擺就自己一格一格擺，再 Shift 點成品移進背包。只認得配方書裡的配方；`grid`（4 或 9 個物品 ID，逐列排列，`""` 表示空格）可以自己擺任何圖案。回報成功次數與合成前後的數量；材料不夠時列出配方（標籤寫成 `#minecraft:planks`）。 |

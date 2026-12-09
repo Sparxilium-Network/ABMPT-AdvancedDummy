@@ -51,14 +51,16 @@ public final class WindowTools {
                         + "(press a number key over the slot: swaps with hotbar 0-8, or 40 = off-hand / F), double (double-click: "
                         + "collect matching items onto the cursor), drop (Q over the slot; button right = Ctrl+Q whole stack), drag "
                         + "(hold the cursor stack and drag across \"slots\": left spreads it evenly, right puts one in each), clone "
-                        + "(middle click, creative only).",
+                        + "(middle click, creative only), option (press an on-screen choice: enchanting table option 0-2, stonecutter "
+                        + "or loom option as listed by get-window), toggle (crafter: turn an empty grid slot 0-8 on or off).",
                 formatParam(withBot(Schema.object()
                         .integer("slot", "Slot index as shown by get-window (not needed for drag).", false)
-                        .enumeration("mode", "Default click.", false, "click", "swap", "double", "drop", "drag", "clone")
+                        .enumeration("mode", "Default click.", false, "click", "swap", "double", "drop", "drag", "clone", "option", "toggle")
                         .enumeration("button", "Mouse button (default left).", false, "left", "right")
                         .bool("shift", "Shift-click (quick move), mode click only.", false)
                         .integer("hotbar", "mode swap: hotbar slot 0-8, or 40 for the off-hand.", false)
                         .integerArray("slots", "mode drag: the slots to drag across, in order.", false)
+                        .integer("option", "mode option: the option number shown by get-window.", false)
                         .integer("waitMs", "Wait after clicking (default 500).", false))).build(),
                 a -> clickWindow(new Args(a))));
         p.register(new Tool("open-inventory",
@@ -118,7 +120,9 @@ public final class WindowTools {
         List<Integer> dragSlots = a.optIntList("slots", 0, 10_000);
         long wait = a.optLong("waitMs", 500, 0, 30_000);
         boolean tagged = tagged(a);
-        if (!mode.equals("drag") && slotArg == null) throw new ToolException("slot is required for mode " + mode + ".");
+        Integer option = a.has("option") ? a.integer("option", 0, 1000) : null;
+        if (mode.equals("option") && option == null) throw new ToolException("mode option needs option.");
+        if (!mode.equals("drag") && !mode.equals("option") && slotArg == null) throw new ToolException("slot is required for mode " + mode + ".");
         if (slotArg != null && slotArg < 0 && !(slotArg == -999 && mode.equals("click"))) {
             throw new ToolException("slot must be 0 or more (-999 only with mode click, to drop the cursor stack).");
         }
@@ -131,7 +135,7 @@ public final class WindowTools {
             requireInWorld(mc);
             AbstractContainerMenu menu = openMenu(mc);
             if (menu == null) throw new ToolException("No window open.");
-            List<Integer> check = mode.equals("drag") ? dragSlots : slotArg == -999 ? List.of() : List.of(slotArg);
+            List<Integer> check = mode.equals("drag") ? dragSlots : mode.equals("option") || slotArg == -999 ? List.of() : List.of(slotArg);
             for (int s : check) {
                 if (s >= menu.slots.size()) throw new ToolException("slot must be below " + menu.slots.size() + " for this window");
             }
@@ -163,6 +167,22 @@ public final class WindowTools {
                     }
                     gm.handleContainerInput(id, -999, AbstractContainerMenu.getQuickcraftMask(AbstractContainerMenu.QUICKCRAFT_HEADER_END, type),
                             ContainerInput.QUICK_CRAFT, mc.player);
+                }
+                case "option" -> {
+                    boolean valid = switch (menu) {
+                        case net.minecraft.world.inventory.EnchantmentMenu e -> option < 3 && e.costs[option] > 0;
+                        case net.minecraft.world.inventory.StonecutterMenu sc -> option < sc.getNumberOfVisibleRecipes();
+                        case net.minecraft.world.inventory.LoomMenu l -> option < l.getSelectablePatterns().size();
+                        default -> throw new ToolException("This window has no options to choose (enchanting table, stonecutter, loom).");
+                    };
+                    if (!valid) throw new ToolException("No option " + option + " here; see get-window for the list.");
+                    gm.handleInventoryButtonClick(id, option);
+                }
+                case "toggle" -> {
+                    if (!(menu instanceof net.minecraft.world.inventory.CrafterMenu crafter)) throw new ToolException("mode toggle only works in a crafter.");
+                    if (slotArg > 8) throw new ToolException("A crafter grid slot is 0-8.");
+                    if (menu.slots.get(slotArg).hasItem()) throw new ToolException("Only an empty crafter slot can be toggled.");
+                    gm.handleSlotStateChanged(slotArg, id, crafter.isSlotDisabled(slotArg));
                 }
                 default -> throw new ToolException("Unknown mode " + mode);
             }

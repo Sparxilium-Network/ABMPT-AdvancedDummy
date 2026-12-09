@@ -139,18 +139,10 @@ final class ToolSupport {
         if (!menu.getCarried().isEmpty()) {
             sb.append("  cursor: ").append(Items.describe(menu.getCarried(), tagged, details)).append('\n');
         }
-        if (menu == mc.player.inventoryMenu) {
-            sb.append("  player inventory: slot 0 = crafting result, 1-4 = 2x2 crafting grid, 5-8 = armor, 9-35 = main inventory, "
-                    + "36-44 = hotbar, 45 = off-hand\n");
-        } else if (menu instanceof net.minecraft.world.inventory.AbstractCraftingMenu craft) {
-            int grid = craft.getInputGridSlots().size();
-            sb.append("  crafting: slot 0 = result, 1-").append(grid).append(" = grid; your inventory follows at ")
-              .append(grid + 1).append("-").append(grid + 27).append(", hotbar ").append(grid + 28).append("-").append(grid + 36).append('\n');
+        if (menu instanceof net.minecraft.world.inventory.AbstractCraftingMenu craft && menu != mc.player.inventoryMenu) {
+            sb.append("  crafting: slot 0 = result, 1-").append(craft.getInputGridSlots().size()).append(" = grid (or use craft)\n");
         }
-        // 鐵砧：插件常用來讓玩家輸入文字（輸入框的內容見 get-screen）
-        if (menu instanceof net.minecraft.world.inventory.AnvilMenu anvil) {
-            sb.append("  anvil cost: ").append(anvil.getCost()).append(" levels (type the text with fill-screen)\n");
-        }
+        WindowDetails.append(sb, mc, menu, tagged);
         return sb.toString();
     }
 
