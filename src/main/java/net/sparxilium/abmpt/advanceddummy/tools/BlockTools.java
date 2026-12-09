@@ -240,6 +240,13 @@ public final class BlockTools {
         return (long) Math.ceil(1.0 / progress) * 50L;
     }
 
+    /** 方塊狀態的文字，例如 {@code minecraft:oak_stairs[facing=north,half=bottom]}。 */
+    static String stateString(BlockState state) {
+        List<String> props = new ArrayList<>();
+        state.getValues().forEach(v -> props.add(v.property().getName() + "=" + v.valueName()));
+        return id(state) + (props.isEmpty() ? "" : "[" + String.join(",", props) + "]");
+    }
+
     static JsonObject describe(Minecraft mc, BlockPos pos, boolean tagged) {
         BlockState state = mc.level.getBlockState(pos);
         JsonObject o = new JsonObject();

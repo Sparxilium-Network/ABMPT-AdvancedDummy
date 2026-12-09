@@ -11,7 +11,9 @@ import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -32,7 +34,11 @@ import net.sparxilium.abmpt.advanceddummy.mcp.Schema;
 import net.sparxilium.abmpt.advanceddummy.mcp.Tool;
 import net.sparxilium.abmpt.advanceddummy.mcp.ToolException;
 import net.sparxilium.abmpt.advanceddummy.mcp.ToolResult;
+import net.sparxilium.abmpt.advanceddummy.mixin.BlockDisplayAccessor;
 import net.sparxilium.abmpt.advanceddummy.mixin.FishingHookAccessor;
+import net.sparxilium.abmpt.advanceddummy.mixin.InteractionAccessor;
+import net.sparxilium.abmpt.advanceddummy.mixin.ItemDisplayAccessor;
+import net.sparxilium.abmpt.advanceddummy.mixin.TextDisplayAccessor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -63,10 +69,12 @@ public final class EntityTools {
     public void register(McpProtocol p) {
         p.register(new Tool("list-entities",
                 "List entities near the player, nearest first: id, type, player name, custom name (NPCs, named mobs, holograms using "
-                        + "armor stands), name tag (team prefix + name + suffix), tab name, dropped item, position, distance and health.",
+                        + "armor stands), text of text_display entities (newer hologram plugins), item of item_display, block of "
+                        + "block_display, size of interaction entities, name tag (team prefix + name + suffix), tab name, dropped item, "
+                        + "position, distance and health.",
                 formatParam(withBot(Schema.object()
-                        .string("name", "Part of the player name, custom name, name tag or tab name.", false)
-                        .string("type", "Entity type id, e.g. \"villager\".", false)
+                        .string("name", "Part of the player name, custom name, hologram text, name tag or tab name.", false)
+                        .string("type", "Entity type id, e.g. \"villager\", \"text_display\".", false)
                         .number("maxDistance", "Search radius. Default 16, max 64.", false)
                         .integer("limit", "Default 20, max 100.", false))).build(),
                 a -> listEntities(new Args(a))));
@@ -132,10 +140,14 @@ public final class EntityTools {
         return Math.sqrt(e.getBoundingBox().distanceToSqr(mc.player.getEyePosition()));
     }
 
-    /** 玩家看到的實體名稱：自訂名稱、名牌（隊伍前綴 + 名稱 + 後綴）、Tab 名稱。值為 null 表示沒有。 */
+    /** 玩家看到的實體名稱：自訂名稱、Text Display 的文字（全息圖）、名牌（隊伍前綴 + 名稱 + 後綴）、Tab 名稱。 */
     private static Map<String, Component> names(Minecraft mc, Entity e) {
         Map<String, Component> m = new LinkedHashMap<>();
         if (e.getCustomName() != null) m.put("customName", e.getCustomName());
+        if (e instanceof Display.TextDisplay t) {
+            Component text = ((TextDisplayAccessor) t).advanceddummy$getText();
+            if (text != null && !text.getString().isEmpty()) m.put("text", text);
+        }
         if (e instanceof Player p) {
             String user = p.getGameProfile().name();
             if (p.getTeam() != null) {
@@ -192,6 +204,17 @@ public final class EntityTools {
         if (e instanceof ItemEntity item) {
             ItemStack s = item.getItem();
             o.addProperty("item", s.getCount() + " " + Items.id(s).replaceFirst("^minecraft:", ""));
+        }
+        if (e instanceof Display.ItemDisplay d) {
+            ItemStack s = ((ItemDisplayAccessor) d).advanceddummy$getItemStack();
+            if (!s.isEmpty()) o.addProperty("item", Items.describe(s, tagged));
+        }
+        if (e instanceof Display.BlockDisplay d) {
+            o.addProperty("block", BlockTools.stateString(((BlockDisplayAccessor) d).advanceddummy$getBlockState()));
+        }
+        if (e instanceof Interaction i) {
+            InteractionAccessor ia = (InteractionAccessor) i;
+            o.addProperty("size", BlockTools.round(ia.advanceddummy$getWidth()) + "x" + BlockTools.round(ia.advanceddummy$getHeight()));
         }
         JsonObject pos = new JsonObject();
         pos.addProperty("x", BlockTools.round(e.getX()));

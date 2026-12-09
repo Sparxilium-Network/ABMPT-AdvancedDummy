@@ -75,4 +75,18 @@ public final class Args {
         }
         return r;
     }
+
+    public List<Integer> optIntList(String k, int min, int max) throws ToolException {
+        if (!has(k)) return null;
+        JsonElement e = o.get(k);
+        if (!e.isJsonArray()) throw new ToolException(k + " must be an array of integers");
+        List<Integer> r = new ArrayList<>();
+        for (JsonElement x : e.getAsJsonArray()) {
+            if (!x.isJsonPrimitive() || !x.getAsJsonPrimitive().isNumber()) throw new ToolException(k + " must be an array of integers");
+            double d = x.getAsDouble();
+            if (d != Math.rint(d) || d < min || d > max) throw new ToolException(k + " values must be integers " + min + "-" + max);
+            r.add((int) d);
+        }
+        return r;
+    }
 }

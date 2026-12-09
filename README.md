@@ -5,7 +5,7 @@
 > [!WARNING]
 > **概念驗證（POC）階段，請勿用於生產環境。** 模組會讓本機的 AI 透過 MCP 以你的玩家身分操作遊戲（聊天、執行指令、點擊 GUI、截圖）。服務只綁定 `127.0.0.1` 並需要 token，但任何拿到 token 的本機程式都能操作這個客戶端。請只在開發用的測試環境中使用。
 
-在真正的 Minecraft 客戶端（Fabric）裡提供 MCP 服務，讓 AI（Claude Code、Codex CLI、Gemini CLI 等）以真實玩家的身分驗收插件。工具名稱與參數沿用 [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy)，同一份驗收劇本兩邊都能跑；另外提供 TestDummy 做不到的功能，例如截圖。
+在真正的 Minecraft 客戶端（Fabric）裡提供 MCP 服務，讓 AI（Claude Code、Codex CLI、Gemini CLI 等）以真實玩家的身分驗收插件。工具名稱與參數沿用 [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy)，同一份驗收劇本兩邊都能跑；另外提供 TestDummy 做不到的功能：以純文字讀取與操作任何畫面（伺服器 Dialog、鐵砧改名、確認、斷線、死亡、書本）、用按鍵走路、記錄伺服器播放的音效與粒子、物品完整 components、玩家效果與屬性、更多 GUI 點擊方式，以及截圖。
 
 - 支援版本：Minecraft **26.3**、Fabric Loader 0.20.1 以上、Fabric API。伺服器版本不同時由伺服器端的 ViaVersion 處理。
 - 內嵌 [No Chat Reports](https://modrinth.com/mod/no-chat-reports)（WTFPL，Jar-in-Jar）：不送出聊天簽章、關閉遙測。已自行安裝 No Chat Reports 時，Fabric Loader 會改用版本較新的那份（版本相同時用你自己裝的），不會重複載入。

@@ -8,3 +8,4 @@
 | `verification/poc.md` | POC 實測：單元測試、26.3 客戶端連 ABMPT Paper 26.2 + ViaVersion、各工具、GUI、截圖、背景模式、補齊的 TestDummy 工具（click-chat、get-hud、物品、方塊、實體、交易、釣魚）、未驗證項目 | test, verification, abmpt, viaversion, screenshot, mixin, background, trade, fish, hud |
 | `decisions/privacy.md` | 減少對外連線：獨立套件、預設開、擋遙測／Realms／好友／帳號屬性／封鎖名單、金鑰延後取、NCR 金鑰判斷、仍會連線的項目 | privacy, telemetry, realms, friends, blocklist, profile-key, mojang |
 | `verification/privacy.md` | 用 JFR 錄 socket 比較開關前後的對外連線 | privacy, jfr, network, verification |
+| `verification/plugin-dev-tools.md` | 插件開發輔助工具實測：顯示實體、components、玩家狀態、點擊方式、音效粒子、書、Dialog、鐵砧、移動、死亡與斷線畫面 | dialog, anvil, book, movement, sound, particle, display, components, effects, screen |

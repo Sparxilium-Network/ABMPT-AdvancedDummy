@@ -96,6 +96,7 @@ final class ToolSupport {
 
     /** 目前開啟的容器（不含玩家自己的背包畫面）；沒有時回傳 null。需在 client 執行緒呼叫。 */
     static AbstractContainerMenu openMenu(Minecraft mc) {
+        if (mc.player == null) return null;
         AbstractContainerMenu menu = mc.player.containerMenu;
         return menu == mc.player.inventoryMenu ? null : menu;
     }
@@ -105,6 +106,15 @@ final class ToolSupport {
     }
 
     static String describeWindow(Minecraft mc, boolean tagged) {
+        return describeWindow(mc, tagged, false);
+    }
+
+    static Schema detailsParam(Schema s) {
+        return s.bool("details", "Also list each item's non-default components as SNBT (enchantments, custom_model_data, "
+                + "custom_data, attribute modifiers...). Default false.", false);
+    }
+
+    static String describeWindow(Minecraft mc, boolean tagged, boolean details) {
         AbstractContainerMenu menu = openMenu(mc);
         var screen = mc.gui.screen();
         if (menu == null) {
@@ -122,10 +132,16 @@ final class ToolSupport {
             if (s.container instanceof Inventory) continue;
             if (s.getItem().isEmpty()) continue;
             any = true;
-            sb.append("  slot ").append(i).append(": ").append(Items.describe(s.getItem(), tagged)).append('\n');
+            sb.append("  slot ").append(i).append(": ").append(Items.describe(s.getItem(), tagged, details)).append('\n');
         }
         if (!any) sb.append("  (empty)\n");
-        if (!menu.getCarried().isEmpty()) sb.append("  cursor: ").append(Items.describe(menu.getCarried(), tagged)).append('\n');
+        if (!menu.getCarried().isEmpty()) {
+            sb.append("  cursor: ").append(Items.describe(menu.getCarried(), tagged, details)).append('\n');
+        }
+        // 鐵砧：插件常用來讓玩家輸入文字（輸入框的內容見 get-screen）
+        if (menu instanceof net.minecraft.world.inventory.AnvilMenu anvil) {
+            sb.append("  anvil cost: ").append(anvil.getCost()).append(" levels (type the text with fill-screen)\n");
+        }
         return sb.toString();
     }
 

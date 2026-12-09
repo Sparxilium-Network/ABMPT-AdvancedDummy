@@ -16,7 +16,18 @@
     "BossHealthOverlayAccessor",
     "SignEditScreenAccessor",
     "FishingHookAccessor",
-    "RecipeToastMixin"
+    "RecipeToastMixin",
+    "TextDisplayAccessor",
+    "ItemDisplayAccessor",
+    "BlockDisplayAccessor",
+    "InteractionAccessor",
+    "ItemCooldownsAccessor",
+    "EffectCaptureMixin",
+    "ScreenAccessor",
+    "SliderAccessor",
+    "ItemDisplayWidgetAccessor",
+    "DeathScreenAccessor",
+    "BookViewScreenAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

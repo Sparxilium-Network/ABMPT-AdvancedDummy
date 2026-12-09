@@ -24,7 +24,9 @@ public final class StatusTools {
     public void register(McpProtocol p) {
         p.register(new Tool("bot-status",
                 "Client and player state: server, connection, lastMessageId, window focus; when in a world also position, "
-                        + "rotation (Minecraft yaw/pitch as in F3), dimension, game mode, health, food, open screen and online players.",
+                        + "rotation (Minecraft yaw/pitch as in F3), dimension, game mode, health, food, armor, absorption, experience, "
+                        + "potion effects, attributes that differ from the default (speed, max health... with modifier counts), item "
+                        + "cooldowns, open screen and online players.",
                 withBot(Schema.object()).build(),
                 a -> ToolResult.text(onClient(this::status))));
     }
@@ -52,6 +54,7 @@ public final class StatusTools {
             sb.append("gameMode: ").append(mc.gameMode.getPlayerMode().getName()).append('\n');
             sb.append(String.format(Locale.ROOT, "health: %.1f/%.1f, food: %d, saturation: %.1f%n",
                     pl.getHealth(), pl.getMaxHealth(), pl.getFoodData().getFoodLevel(), pl.getFoodData().getSaturationLevel()));
+            PlayerState.append(sb, pl);
             sb.append("selectedHotbarSlot: ").append(pl.getInventory().getSelectedSlot()).append('\n');
             sb.append("openWindow: ").append(openMenu(mc) != null).append('\n');
             var players = mc.getConnection().getOnlinePlayers();

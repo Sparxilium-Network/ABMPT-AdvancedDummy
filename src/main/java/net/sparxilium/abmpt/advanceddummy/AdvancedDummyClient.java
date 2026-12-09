@@ -13,7 +13,11 @@ import net.sparxilium.abmpt.advanceddummy.mcp.McpProtocol;
 import net.sparxilium.abmpt.advanceddummy.tools.BlockTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ChatTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ConnectionTools;
+import net.sparxilium.abmpt.advanceddummy.tools.BookTools;
+import net.sparxilium.abmpt.advanceddummy.tools.EffectTools;
 import net.sparxilium.abmpt.advanceddummy.tools.EntityTools;
+import net.sparxilium.abmpt.advanceddummy.tools.MoveTools;
+import net.sparxilium.abmpt.advanceddummy.tools.ScreenTools;
 import net.sparxilium.abmpt.advanceddummy.tools.HudTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ItemTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ScreenshotTool;
@@ -33,8 +37,10 @@ public final class AdvancedDummyClient implements ClientModInitializer {
             and ignored. Use connect to join a server, bot-status to check state, run-command / read-chat / wait-for-message for
             messages (send-chat and run-command return a cursor to pass as sinceId), click-chat for chat buttons, get-hud for the
             scoreboard / boss bars / tab list, get-window / click-window for GUIs opened with use-item, interact-block or
-            interact-entity, and screenshot only when the visual result matters. The player does not walk: teleport it with
-            run-command tp. Reach and line of sight are those of a real player. format: "tagged" shows colors as tags.
+            interact-entity, get-screen / click-screen / fill-screen for every other screen (server dialogs, anvil rename, confirm,
+            death, disconnect, books) as plain text, read-effects for sounds and particles, and screenshot only when the visual
+            result matters. move-to / press-keys walk with the movement keys (no path-finding; teleport with run-command tp for
+            long distances). Reach and line of sight are those of a real player. format: "tagged" shows colors as tags.
             Regular expressions are Java syntax and match plain text.""";
 
     private McpHttpServer server;
@@ -55,6 +61,7 @@ public final class AdvancedDummyClient implements ClientModInitializer {
         MessageLog log = new MessageLog(500);
         new ChatCapture(log).register();
         ToastCapture.init(log);
+        net.sparxilium.abmpt.advanceddummy.game.Movement.INSTANCE.init();
 
         McpProtocol protocol = new McpProtocol("ABMPT-AdvancedDummy", version, INSTRUCTIONS, LOG::warn);
         new StatusTools(log).register(protocol);
@@ -65,6 +72,10 @@ public final class AdvancedDummyClient implements ClientModInitializer {
         new HudTools().register(protocol);
         new ItemTools(log).register(protocol);
         new EntityTools(log).register(protocol);
+        new EffectTools().register(protocol);
+        new ScreenTools(log).register(protocol);
+        new BookTools(log).register(protocol);
+        new MoveTools(log).register(protocol);
         new ScreenshotTool().register(protocol);
 
         server = new McpHttpServer(protocol, new HttpGuard(config.token(), config.port()), config.port(), LOG::warn);

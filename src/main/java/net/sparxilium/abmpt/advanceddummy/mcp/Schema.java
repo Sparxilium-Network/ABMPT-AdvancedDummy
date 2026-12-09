@@ -58,6 +58,18 @@ public final class Schema {
         return this;
     }
 
+    public Schema integerArray(String name, String description, boolean req) {
+        JsonObject p = new JsonObject();
+        p.addProperty("type", "array");
+        p.addProperty("description", description);
+        JsonObject items = new JsonObject();
+        items.addProperty("type", "integer");
+        p.add("items", items);
+        properties.add(name, p);
+        if (req) required.add(name);
+        return this;
+    }
+
     private Schema prop(String name, String type, String description, boolean req) {
         JsonObject p = new JsonObject();
         p.addProperty("type", type);
