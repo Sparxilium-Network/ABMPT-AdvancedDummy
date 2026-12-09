@@ -43,6 +43,16 @@ token 請放在環境變數，不要寫進會進版本控制的檔案。
 | `port` | `3410` | MCP 埠號（只綁定 127.0.0.1） |
 | `backgroundMode` | `true` | 失焦／最小化時不暫停、不鎖滑鼠、靜音 |
 
+### 減少對外連線
+
+`config/abmpt-advanceddummy/privacy.properties` 的 `blockMojangServices`（預設 `true`，改了要重新啟動）。和 MCP 無關，獨立運作。開啟時不連到 Mojang 的：
+
+- 遙測、檢舉、Realms（按下 Realms 會顯示已停用）、好友與線上狀態
+- 帳號屬性（改由本機決定：可以進伺服器、可以聊天）、玩家封鎖名單、伺服器封鎖名單
+- 聊天簽章金鑰：啟動時不取，只有進入伺服器後 No Chat Reports 允許簽章時才取
+
+仍會連線的只有：服務位址查詢（discovery）、驗證簽章用的公鑰、自己的帳號資料（皮膚），以及連正版伺服器時的登入驗證與皮膚下載。
+
 工具清單見 [docs/MCP-TOOLS.md](docs/MCP-TOOLS.md)。
 
 ## 授權

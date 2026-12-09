@@ -7,10 +7,13 @@
   "authors": ["Sparxilium Network"],
   "license": "AGPL-3.0-or-later",
   "environment": "client",
-  "mixins": ["abmpt-advanceddummy.mixins.json"],
+  "mixins": ["abmpt-advanceddummy.mixins.json", "abmpt-advanceddummy-privacy.mixins.json"],
   "jars": [{ "file": "META-INF/jars/${ncr.file}" }],
   "entrypoints": {
-    "client": ["net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient"]
+    "client": [
+      "net.sparxilium.abmpt.advanceddummy.privacy.PrivacyClient",
+      "net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=${fabric.loader.version}",

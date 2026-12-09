@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.sparxilium.abmpt.advanceddummy.privacy.mixin",
+  "plugin": "net.sparxilium.abmpt.advanceddummy.privacy.PrivacyMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MinecraftServicesMixin",
+    "RemoteFriendListUpdateHandlerMixin",
+    "RealmsAvailabilityMixin",
+    "AccountProfileKeyPairManagerMixin",
+    "RealmsClientMixin",
+    "AddressCheckMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
