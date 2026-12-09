@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package net.sparxilium.abmpt.advanceddummy.tools;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.sparxilium.abmpt.advanceddummy.game.ClientThread;
+import net.sparxilium.abmpt.advanceddummy.game.Items;
+import net.sparxilium.abmpt.advanceddummy.game.MessageLog;
+import net.sparxilium.abmpt.advanceddummy.game.Texts;
+import net.sparxilium.abmpt.advanceddummy.mcp.Args;
+import net.sparxilium.abmpt.advanceddummy.mcp.Schema;
+import net.sparxilium.abmpt.advanceddummy.mcp.ToolException;
+
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+/** 工具共用的參數與輸出格式。 */
+final class ToolSupport {
+    static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
+
+    private ToolSupport() {}
+
+    /** TestDummy 的工具都有 bot 參數；這裡一個客戶端只有一個玩家，接受但忽略，讓同一份劇本兩邊都能跑。 */
+    static Schema withBot(Schema s) {
+        return s.string("bot", "Ignored. Present for compatibility with ABMPT-TestDummy: this client controls exactly one player.", false);
+    }
+
+    static Schema typesParam(Schema s) {
+        return s.stringArray("types", "Only these message types.", false, MessageLog.TYPES.toArray(String[]::new));
+    }
+
+    static MessageLog.Filter filter(Args a, Long sinceId, String patternKey) throws ToolException {
+        List<String> types = a.optStringList("types");
+        if (types != null) {
+            for (String t : types) {
+                if (!MessageLog.TYPES.contains(t)) throw new ToolException("Unknown message type: " + t);
+            }
+        }
+        Pattern p = null;
+        String m = a.optString(patternKey, null);
+        if (m != null) {
+            try {
+                p = Pattern.compile(m, a.optBool("ignoreCase", false) ? Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE : 0);
+            } catch (PatternSyntaxException e) {
+                throw new ToolException("Invalid regular expression in " + patternKey + ": " + e.getDescription());
+            }
+        }
+        return new MessageLog.Filter(sinceId, types == null ? null : new HashSet<>(types), p);
+    }
+
+    static String formatEntries(List<MessageLog.Entry> entries, boolean includeJson) {
+        StringBuilder sb = new StringBuilder();
+        for (MessageLog.Entry e : entries) {
+            sb.append('#').append(e.id()).append(' ').append(TIME.format(e.time())).append(" [").append(e.type()).append("] ");
+            if (e.sender() != null) sb.append('<').append(e.sender()).append("> ");
+            sb.append(e.text()).append('\n');
+            for (String b : e.buttons()) sb.append("    ").append(b).append('\n');
+            if (includeJson && e.json() != null) sb.append("    json: ").append(e.json()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    static void requireInWorld(Minecraft mc) throws ToolException {
+        if (mc.player == null || mc.level == null) {
+            throw new ToolException("Not connected to a server. Use connect first.");
+        }
+    }
+
+    /** 目前開啟的容器（不含玩家自己的背包畫面）；沒有時回傳 null。需在 client 執行緒呼叫。 */
+    static AbstractContainerMenu openMenu(Minecraft mc) {
+        AbstractContainerMenu menu = mc.player.containerMenu;
+        return menu == mc.player.inventoryMenu ? null : menu;
+    }
+
+    static String describeWindow(Minecraft mc) {
+        AbstractContainerMenu menu = openMenu(mc);
+        var screen = mc.gui.screen();
+        if (menu == null) {
+            return screen == null ? "No window open." : "No container open. Current screen: " + screenName(screen);
+        }
+        StringBuilder sb = new StringBuilder();
+        String title = screen != null ? Texts.plain(screen.getTitle()) : "";
+        int containerSlots = 0;
+        for (Slot s : menu.slots) if (!(s.container instanceof Inventory)) containerSlots++;
+        sb.append("Window \"").append(title).append("\" (")
+          .append(menuType(menu)).append(", ").append(containerSlots).append(" container slots)\n");
+        boolean any = false;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot s = menu.slots.get(i);
+            if (s.container instanceof Inventory) continue;
+            if (s.getItem().isEmpty()) continue;
+            any = true;
+            sb.append("  slot ").append(i).append(": ").append(Items.describe(s.getItem())).append('\n');
+        }
+        if (!any) sb.append("  (empty)\n");
+        if (!menu.getCarried().isEmpty()) sb.append("  cursor: ").append(Items.describe(menu.getCarried())).append('\n');
+        return sb.toString();
+    }
+
+    private static String menuType(AbstractContainerMenu menu) {
+        try {
+            var key = net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType());
+            return key == null ? "unknown" : key.toString();
+        } catch (UnsupportedOperationException e) {
+            return "player";
+        }
+    }
+
+    static String screenName(net.minecraft.client.gui.screens.Screen screen) {
+        return screen.getClass().getSimpleName() + " \"" + Texts.plain(screen.getTitle()) + "\"";
+    }
+
+    static void sleep(long ms) throws InterruptedException {
+        if (ms > 0) Thread.sleep(ms);
+    }
+
+    static <T> T onClient(ClientThread.Task<T> t) throws Exception {
+        return ClientThread.call(t);
+    }
+}

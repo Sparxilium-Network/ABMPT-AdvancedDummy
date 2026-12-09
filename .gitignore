@@ -1,0 +1,26 @@
+# Maven 建置輸出
+target/
+
+# 由 tools/McDevSetup.java 下載的 Minecraft 客戶端、函式庫與 assets（Mojang 專有檔案，不可進版本控制）
+.mc/
+
+# 開發用客戶端的遊戲目錄（世界、設定、log、模組設定裡的 token）與遊戲在專案根目錄產生的 log
+run/
+logs/
+
+# 第三方參考檔案（不散布）
+reference-only/
+
+# 本機 MCP 設定，可能含 token
+.mcp.json
+
+# Agent 專屬目錄（由使用者自行決定是否追蹤）
+.claude/
+.codex/
+.gemini/
+
+# IDE
+.idea/
+*.iml
+
+*.log

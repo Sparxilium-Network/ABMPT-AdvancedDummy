@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!--
+  只供開發時啟動客戶端用（tools/run-client.ps1）：列出 Fabric Loader 與 Minecraft 的執行期 classpath。
+  不會建置任何東西，也不隨模組發布。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>net.sparxilium.abmpt</groupId>
+    <artifactId>abmpt-advanceddummy-dev-client</artifactId>
+    <version>0</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <minecraft.version>26.3</minecraft.version>
+        <asm.version>9.10.1</asm.version>
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>minecraft-local</id>
+            <url>file://${project.basedir}/../../.mc/repo</url>
+        </repository>
+        <repository>
+            <id>fabricmc</id>
+            <url>https://maven.fabricmc.net/</url>
+        </repository>
+    </repositories>
+
+    <!-- 版本對應 fabric-loader 0.20.1 的 libraries（maven.fabricmc.net 上的 fabric-loader-0.20.1.json） -->
+    <dependencies>
+        <dependency><groupId>net.fabricmc</groupId><artifactId>fabric-loader</artifactId><version>0.20.1</version></dependency>
+        <dependency><groupId>net.fabricmc</groupId><artifactId>sponge-mixin</artifactId><version>0.17.5+mixin.0.8.7</version></dependency>
+        <dependency><groupId>org.ow2.asm</groupId><artifactId>asm</artifactId><version>${asm.version}</version></dependency>
+        <dependency><groupId>org.ow2.asm</groupId><artifactId>asm-analysis</artifactId><version>${asm.version}</version></dependency>
+        <dependency><groupId>org.ow2.asm</groupId><artifactId>asm-commons</artifactId><version>${asm.version}</version></dependency>
+        <dependency><groupId>org.ow2.asm</groupId><artifactId>asm-tree</artifactId><version>${asm.version}</version></dependency>
+        <dependency><groupId>org.ow2.asm</groupId><artifactId>asm-util</artifactId><version>${asm.version}</version></dependency>
+        <dependency><groupId>com.mojang</groupId><artifactId>minecraft-client</artifactId><version>${minecraft.version}</version></dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

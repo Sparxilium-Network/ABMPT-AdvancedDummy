@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "abmpt-advanceddummy",
+  "version": "${project.version}",
+  "name": "ABMPT-AdvancedDummy",
+  "description": "Lets AI agents drive the real Minecraft client over MCP (Model Context Protocol) for plugin acceptance tests.",
+  "authors": ["Sparxilium Network"],
+  "license": "AGPL-3.0-or-later",
+  "environment": "client",
+  "mixins": ["abmpt-advanceddummy.mixins.json"],
+  "entrypoints": {
+    "client": ["net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${fabric.loader.version}",
+    "minecraft": "~${minecraft.version}",
+    "java": ">=25",
+    "fabric-api-base": "*",
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-message-api-v1": "*"
+  }
+}

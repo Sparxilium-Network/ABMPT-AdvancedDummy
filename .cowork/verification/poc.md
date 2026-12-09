@@ -1,0 +1,28 @@
+# POC 實測
+
+2026-12-09
+
+## 環境
+- Windows 11、Zulu JDK 25.0.4.1、Maven 3.10.0。
+- 客戶端：Minecraft 26.3 + Fabric Loader 0.20.1 + Fabric API 0.169.0+26.3 + No Chat Reports 26.3-v2.21.3，以 `tools/run-client.ps1` 啟動（離線帳號 AdvDummy）。
+- 伺服器：ABMPT 實例 `advdummy-poc`（Paper 26.2-135、FreedomChat 1.7.9、ViaVersion 5.12.3-SNAPSHOT，遊戲埠 65011）。ViaVersion 5.12.3 已含 `Protocol26_2To26_3`。測完已停機（未刪除）。
+
+## 結果
+- `mvn package`：單元測試 11 項通過（McpProtocol 4、HttpGuard 4、MessageLog 3）。
+- 26.4 客戶端（改版本前）也能啟動，MCP、截圖（標題畫面）正常；但 ViaVersion 不支援 26.4，沒有連伺服器。
+- HTTP：無 token 401、錯誤 Host 403、GET 405；initialize 協商版本與 instructions 正常。
+- 工具（26.3 連 Paper 26.2 + Via）：
+  - `connect` 進入世界；`bot-status` 回傳座標、維度、遊戲模式、線上玩家等。
+  - `run-command`：`/give` 帶自訂名稱與 lore、`expect` 正常；`tellraw` 的 run_command + show_text 按鈕解析為 `button [1] "[Click me]" run_command /say hi (hover: Says hi)`。
+  - `send-chat` + `wait-for-message` 正常。FreedomChat 讓玩家聊天以 system 訊息送達，所以類型是 `system`（和 TestDummy 一樣）。
+  - `list-inventory` 顯示自訂名稱與 lore。
+  - `interact-block` 開箱子 → `get-window` 顯示 `minecraft:generic_9x3`、第 13 格的自訂名稱與 lore → `click-window` shift 點擊移到背包 → `close-window`。
+  - 第一次 `interact-block` 沒有打開箱子：截圖發現玩家與箱子間有雪塊擋住（Paper 會擋視線外的互動）。之後加了先轉頭與射線檢查，被擋住時回報 `Line of sight blocked by minecraft:snow at 1 105 0`。
+  - `screenshot`：視窗沒有焦點時可截圖（含 GUI）；最小化時回傳錯誤。
+- 背景模式：在世界中取得焦點時 `mouseGrabbed: false`；以 `ShowWindow(SW_MINIMIZE)` 最小化後 `screen: none`（沒有暫停畫面），`run-command` 照常；以 `SW_SHOWNOACTIVATE` 還原到背景後可截圖。mixin（`defaultRequire: 1`）都套用成功，log 沒有錯誤。
+
+## 未驗證
+- 靜音只確認 mixin 套用成功，沒有實際聽輸出。
+- 視窗第一次開啟時仍會取得焦點（作業系統行為，背景模式沒有處理）。
+- 用一般啟動器（官方、Prism）安裝模組的情況、Mojang 內建 Java runtime。
+- 標題、action bar、kick／death 事件、`reconnect`、`disconnect`。
