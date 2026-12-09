@@ -57,5 +57,9 @@
   "abmpt-advanceddummy.settings.activity.key": "切換鍵：%s（在「控制」設定裡修改）",
   "abmpt-advanceddummy.activity.mcpMode": "MCP 模式：已停用你的操控（按 %s 退出）",
   "key.abmpt-advanceddummy.mcp_mode": "切換 MCP 模式",
-  "key.category.abmpt-advanceddummy.main": "ABMPT-AdvancedDummy"
+  "key.category.abmpt-advanceddummy.main": "ABMPT-AdvancedDummy",
+  "abmpt-advanceddummy.settings.windowBrand": "替換視窗圖示與標題",
+  "abmpt-advanceddummy.settings.windowBrand.tooltip": "視窗和工作列改用 ABMPT Advanced Dummy 的圖示，視窗標題加上名稱與 MCP 狀態，避免和一般 Minecraft 搞混。",
+  "abmpt-advanceddummy.title.mcpRunning": "MCP 執行中",
+  "abmpt-advanceddummy.title.mcpMode": "MCP 模式"
 }

@@ -57,5 +57,9 @@
   "abmpt-advanceddummy.settings.activity.key": "Toggle key: %s (change it in Controls)",
   "abmpt-advanceddummy.activity.mcpMode": "MCP mode: your input is disabled (press %s to leave)",
   "key.abmpt-advanceddummy.mcp_mode": "Toggle MCP mode",
-  "key.category.abmpt-advanceddummy.main": "ABMPT-AdvancedDummy"
+  "key.category.abmpt-advanceddummy.main": "ABMPT-AdvancedDummy",
+  "abmpt-advanceddummy.settings.windowBrand": "Replace window icon and title",
+  "abmpt-advanceddummy.settings.windowBrand.tooltip": "Use the ABMPT Advanced Dummy icon on the window and taskbar, and add the name and MCP state to the window title, so this game is not mistaken for a regular Minecraft.",
+  "abmpt-advanceddummy.title.mcpRunning": "MCP on",
+  "abmpt-advanceddummy.title.mcpMode": "MCP mode"
 }

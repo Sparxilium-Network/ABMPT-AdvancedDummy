@@ -76,6 +76,10 @@ Stored in `config/abmpt-advanceddummy/activity.properties`:
 | `chatScope` | `ACTIONS` | `ACTIONS` skips read-only tools (`read-chat`, `get-screen`, `bot-status` and so on); `ALL` describes every call |
 | `lockMode` | `MANUAL` | Locks your keyboard, mouse clicks, scrolling and mouse movement so you cannot disturb a test by accident. `MANUAL`: press the **MCP mode** key (default **Right Alt**, change it in Controls under ABMPT-AdvancedDummy) to enter MCP mode right away and again to leave; a notice stays in the top right. `AUTO`: as `MANUAL`, plus a 15-second lock after each MCP tool call, which the same key releases until the next call. `OFF`: never lock. The AI can use its tools in any mode. Releasing keys and buttons always goes through, so nothing gets stuck. (The older `inputLock=true/false` is read as `AUTO`/`OFF`.) |
 
+### Window icon and title
+
+`brand` in `config/abmpt-advanceddummy/window.properties` (default `true`; also in the settings screen under Client, applied right away). When on, the window and taskbar use the ABMPT Advanced Dummy icon instead of the grass block, and the window title ends with `· ABMPT Advanced Dummy`, plus `[MCP on]` while the MCP server runs or `[MCP mode]` while MCP mode is on, so this game is not mistaken for a regular Minecraft.
+
 ### Fewer outgoing connections
 
 `blockMojangServices` in `config/abmpt-advanceddummy/privacy.properties` (default `true`; restart the game after changing it). Independent of MCP. When on, the client does not contact Mojang for:

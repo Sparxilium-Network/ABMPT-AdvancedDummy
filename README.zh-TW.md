@@ -76,6 +76,10 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 | `chatScope` | `ACTIONS` | `ACTIONS` 不說明讀取類工具（`read-chat`、`get-screen`、`bot-status` 等）；`ALL` 全部說明 |
 | `lockMode` | `MANUAL` | 鎖定你的鍵盤、滑鼠點擊、滾輪與滑鼠移動，避免誤觸干擾測試。`MANUAL`：按 **MCP 模式**鍵（預設**右 Alt**，可在「控制」的 ABMPT-AdvancedDummy 分類修改）立刻進入 MCP 模式，再按一次退出，右上角常駐提示。`AUTO`：同 `MANUAL`，另外在每次 MCP 工具呼叫後鎖定 15 秒，按同一個鍵解除到下一次呼叫。`OFF`：不鎖定。不管哪一種，AI 都能使用工具。放開按鍵與按鈕一律放行，不會卡鍵。（舊版的 `inputLock=true／false` 視為 `AUTO`／`OFF`。） |
 
+### 視窗圖示與標題
+
+`config/abmpt-advanceddummy/window.properties` 的 `brand`（預設 `true`；設定畫面「客戶端」分類也能切換，立刻生效）。開啟時視窗和工作列改用 ABMPT Advanced Dummy 的圖示取代草方塊，視窗標題後面加上 `· ABMPT Advanced Dummy`，MCP 伺服器執行中再加 `[MCP 執行中]`，MCP 模式中加 `[MCP 模式]`，避免和一般 Minecraft 搞混。
+
 ### 減少對外連線
 
 `config/abmpt-advanceddummy/privacy.properties` 的 `blockMojangServices`（預設 `true`，改了要重新啟動）。和 MCP 無關，獨立運作。開啟時不連到 Mojang 的：

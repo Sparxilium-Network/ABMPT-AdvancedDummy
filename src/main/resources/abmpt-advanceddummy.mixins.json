@@ -33,7 +33,10 @@
     "TitleCaptureMixin",
     "InputLockKeyboardMixin",
     "InputLockMouseMixin",
-    "InputLockKeySyncMixin"
+    "InputLockKeySyncMixin",
+    "WindowAccessor",
+    "WindowBrandMixin",
+    "WindowTitleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -18,6 +18,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.McpService;
+import net.sparxilium.abmpt.advanceddummy.WindowBrand;
 import net.sparxilium.abmpt.advanceddummy.activity.ActivityHud;
 import net.sparxilium.abmpt.advanceddummy.activity.McpModeKey;
 import net.sparxilium.abmpt.advanceddummy.game.ChatCapture;
@@ -49,6 +50,7 @@ public final class AdvancedDummyNeoForge {
 
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ClientTickEvent.Pre.class, e -> Movement.INSTANCE.tick(Minecraft.getInstance()));
+        bus.addListener(ClientTickEvent.Post.class, e -> WindowBrand.tick(Minecraft.getInstance()));
         bus.addListener(ClientTickEvent.Post.class, e -> {
             ChatCapture chat = AdvancedDummyClient.chat;
             if (chat != null) chat.tick(Minecraft.getInstance());

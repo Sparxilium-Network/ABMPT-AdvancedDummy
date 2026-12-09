@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.BackgroundMode;
 import net.sparxilium.abmpt.advanceddummy.McpService;
+import net.sparxilium.abmpt.advanceddummy.WindowBrand;
 import net.sparxilium.abmpt.advanceddummy.activity.ActivityConfig;
 import net.sparxilium.abmpt.advanceddummy.activity.McpModeKey;
 import net.sparxilium.abmpt.advanceddummy.privacy.PrivacyConfig;
@@ -45,6 +46,7 @@ public final class SettingsScreen extends Screen {
     private boolean background;
     private BackgroundMode.Options bg;
     private boolean blockMojang;
+    private boolean windowBrand;
     private ActivityConfig.Hud hud;
     private ActivityConfig.ChatTarget chatTarget;
     private ActivityConfig.ChatScope chatScope;
@@ -66,6 +68,7 @@ public final class SettingsScreen extends Screen {
         background = BackgroundMode.enabled();
         bg = BackgroundMode.options();
         blockMojang = PrivacyConfig.saved();
+        windowBrand = WindowBrand.enabled();
         ActivityConfig.Values a = ActivityConfig.get();
         hud = a.hud();
         chatTarget = a.chatTarget();
@@ -161,6 +164,10 @@ public final class SettingsScreen extends Screen {
                     () -> bg = new BackgroundMode.Options(bg.noPause(), bg.sound(), !bg.hideToasts(), bg.noAutoGrab()));
             y = subRow(y, "background.noAutoGrab", () -> onOff(bg.noAutoGrab()), bg.noAutoGrab(),
                     () -> bg = new BackgroundMode.Options(bg.noPause(), bg.sound(), bg.hideToasts(), !bg.noAutoGrab()));
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "windowBrand"),
+                    () -> onOff(windowBrand), () -> windowBrand ? FlatWidgets.ON : FlatWidgets.OFF, () -> windowBrand = !windowBrand))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "windowBrand.tooltip")));
+            y += ROW;
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "privacy"),
                     () -> onOff(blockMojang), () -> blockMojang ? FlatWidgets.ON : FlatWidgets.OFF, () -> blockMojang = !blockMojang))
                     .setTooltip(Tooltip.create(Component.translatable(KEY + "privacy.tooltip")));
@@ -242,6 +249,7 @@ public final class SettingsScreen extends Screen {
     /** 有沒有還沒套用的變更。 */
     private boolean dirty() {
         if (background != BackgroundMode.enabled() || blockMojang != PrivacyConfig.saved()) return true;
+        if (windowBrand != WindowBrand.enabled()) return true;
         if (!bg.equals(BackgroundMode.options())) return true;
         if (!activity().equals(ActivityConfig.get())) return true;
         if (mcp == null) return false;
@@ -264,6 +272,7 @@ public final class SettingsScreen extends Screen {
             if (mcp != null) mcp.apply(mcpEnabled, p, background);
             else BackgroundMode.set(background);
             if (blockMojang != PrivacyConfig.saved()) PrivacyConfig.save(blockMojang);
+            if (windowBrand != WindowBrand.enabled()) WindowBrand.save(windowBrand);
             if (!bg.equals(BackgroundMode.options())) BackgroundMode.save(bg);
             if (!activity().equals(ActivityConfig.get())) ActivityConfig.save(activity());
         } catch (IOException e) {
