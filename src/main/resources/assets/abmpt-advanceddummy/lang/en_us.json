@@ -7,6 +7,7 @@
   "abmpt-advanceddummy.settings.mcp.port.tooltip": "Port of the MCP server (1-65535). It only listens on 127.0.0.1.",
   "abmpt-advanceddummy.settings.mcp.port.invalid": "The port must be a number from 1 to 65535.",
   "abmpt-advanceddummy.settings.mcp.copyToken": "Copy MCP Config",
+  "abmpt-advanceddummy.settings.mcp.copy": "Copy",
   "abmpt-advanceddummy.settings.mcp.copyToken.tooltip": "Copies the MCP client entry (URL and access token) to the clipboard, to paste into mcpServers of your AI client's .mcp.json. Anyone with the token can control this game.",
   "abmpt-advanceddummy.settings.mcp.copied": "MCP config copied to the clipboard. It contains the token: do not share it or commit it to version control.",
   "abmpt-advanceddummy.settings.mcp.status.running": "Running: %s",

@@ -27,6 +27,8 @@ import org.slf4j.LoggerFactory;
 /** 模組進入點：讀取設定、開始擷取訊息、啟動只綁定 127.0.0.1 的 MCP 服務。 */
 public final class AdvancedDummyClient implements ClientModInitializer {
     public static final String MOD_ID = "abmpt-advanceddummy";
+    /** 模組版本（設定畫面顯示用）。 */
+    public static volatile String version = "unknown";
     private static final Logger LOG = LoggerFactory.getLogger("ABMPT-AdvancedDummy");
 
     static final String INSTRUCTIONS = """
@@ -43,7 +45,7 @@ public final class AdvancedDummyClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        String version = FabricLoader.getInstance().getModContainer(MOD_ID)
+        version = FabricLoader.getInstance().getModContainer(MOD_ID)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
         DummyConfig config;
         try {

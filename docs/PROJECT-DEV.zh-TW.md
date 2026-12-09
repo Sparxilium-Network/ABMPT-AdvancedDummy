@@ -37,7 +37,7 @@ START_CLIENT_TICK ──► Movement（每 tick 重新按住移動鍵、走向�
 | `src/main/java/.../AdvancedDummyClient.java` | 進入點：讀設定、註冊訊息擷取與工具、啟動 MCP |
 | `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties`（MCP 開關、埠號、背景模式）與 `token`（`abmpt-advanced_` + 32 bytes 十六進位） |
 | `.../McpService.java` | MCP 服務的啟動、停止、狀態與錯誤；設定畫面用它當場重新啟動 |
-| `.../ui/SettingsScreen.java` | 遊戲內設定（由 `mixin/OptionsScreenMixin` 在選項畫面加入按鈕）；文字在 `assets/abmpt-advanceddummy/lang/`（en_us、zh_tw） |
+| `.../ui/SettingsScreen.java`、`FlatWidgets.java` | 遊戲內設定，扁平深色風格（側欄分類、分區設定列，不用原版按鈕貼圖；由 `mixin/OptionsScreenMixin` 在選項畫面加入按鈕）；文字在 `assets/abmpt-advanceddummy/lang/`（en_us、zh_tw） |
 | `.../BackgroundMode.java` | 背景模式（mixin：`MinecraftMixin`、`MouseHandlerMixin`、`SoundEngineMixin`、`ToastManagerMixin`） |
 | `.../mixin/` | 背景模式與右上角提示擷取、略過無障礙引導（`GuiOnboardingMixin`）與第三方線上遊戲警告（`MultiplayerWarningMixin`）、音效粒子擷取（`EffectCaptureMixin`），以及讀取私有欄位用的 `*Accessor`（顯示實體、畫面元件、書、死亡畫面、物品冷卻、HUD 等） |
 | `.../mcp/` | MCP 協定（`McpProtocol`）、HTTP（`McpHttpServer`）、安全檢查（`HttpGuard`）、參數與 schema 輔助。不依賴 Minecraft（`McpHttpServer` 只依賴 Netty） |

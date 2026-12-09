@@ -45,7 +45,7 @@ Never commit a file that contains the token (add `.mcp.json` to `.gitignore`).
 
 ### In-game settings
 
-Options → "ABMPT-AdvancedDummy…" at the bottom: MCP status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port, Copy MCP Config, background mode and Block Mojang Services. MCP and background mode take effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
+Options → "ABMPT-AdvancedDummy…" at the bottom opens a flat dark settings screen with two categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port and Copy MCP Config. **Client**: background mode and Block Mojang Services. Click a row to toggle it; Apply and Done are in the bottom-right corner. MCP and background mode take effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
 
 Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 

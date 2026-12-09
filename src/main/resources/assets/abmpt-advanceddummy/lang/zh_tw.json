@@ -7,6 +7,7 @@
   "abmpt-advanceddummy.settings.mcp.port.tooltip": "MCP 服務的埠號（1–65535），只在 127.0.0.1 上監聽。",
   "abmpt-advanceddummy.settings.mcp.port.invalid": "埠號必須是 1 到 65535 的數字。",
   "abmpt-advanceddummy.settings.mcp.copyToken": "複製 MCP 設定",
+  "abmpt-advanceddummy.settings.mcp.copy": "複製",
   "abmpt-advanceddummy.settings.mcp.copyToken.tooltip": "把 MCP 用戶端設定（位址與存取 token）複製到剪貼簿，貼進 AI 用戶端 .mcp.json 的 mcpServers。拿到 token 的人都能操作這個遊戲。",
   "abmpt-advanceddummy.settings.mcp.copied": "已複製 MCP 設定到剪貼簿。裡面含有 token：請勿分享，也不要提交到版本控制。",
   "abmpt-advanceddummy.settings.mcp.status.running": "執行中：%s",

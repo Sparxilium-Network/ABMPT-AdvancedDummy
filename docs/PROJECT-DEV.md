@@ -37,7 +37,7 @@ START_CLIENT_TICK ──► Movement (re-presses the movement keys every tick, w
 | `src/main/java/.../AdvancedDummyClient.java` | Entry point: loads the config, registers message capture and tools, starts MCP |
 | `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties` (MCP on/off, port, background mode) and `token` (`abmpt-advanced_` + 32 bytes in hexadecimal) |
 | `.../McpService.java` | Starts and stops the MCP server and tracks its status and errors; the settings screen uses it to restart in place |
-| `.../ui/SettingsScreen.java` | In-game settings (the button on the Options screen is added by `mixin/OptionsScreenMixin`); texts in `assets/abmpt-advanceddummy/lang/` (en_us, zh_tw) |
+| `.../ui/SettingsScreen.java`, `FlatWidgets.java` | In-game settings in a flat dark style (sidebar categories, section rows, no vanilla button sprites; the button on the Options screen is added by `mixin/OptionsScreenMixin`); texts in `assets/abmpt-advanceddummy/lang/` (en_us, zh_tw) |
 | `.../BackgroundMode.java` | Background mode (mixins: `MinecraftMixin`, `MouseHandlerMixin`, `SoundEngineMixin`, `ToastManagerMixin`) |
 | `.../mixin/` | Background mode and toast capture, skipping the accessibility onboarding (`GuiOnboardingMixin`) and the third-party online play warning (`MultiplayerWarningMixin`), sound and particle capture (`EffectCaptureMixin`), and `*Accessor` interfaces for private fields (display entities, screen widgets, books, death screen, item cooldowns, HUD...) |
 | `.../mcp/` | MCP protocol (`McpProtocol`), HTTP (`McpHttpServer`), security checks (`HttpGuard`), argument and schema helpers. No Minecraft dependency (`McpHttpServer` only needs Netty) |

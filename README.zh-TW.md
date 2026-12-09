@@ -45,7 +45,7 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 
 ### 遊戲內設定
 
-「選項」畫面最下面的「ABMPT-AdvancedDummy…」：MCP 狀態（執行中的位址，或埠被占用等原因）、MCP 開關與埠號、複製 MCP 設定、背景模式、封鎖 Mojang 服務。MCP 與背景模式按「套用」或「完成」當場生效；封鎖 Mojang 服務要重新啟動遊戲。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
+「選項」畫面最下面的「ABMPT-AdvancedDummy…」會開啟扁平深色的設定畫面，左側分兩類。**MCP 服務**：狀態（執行中的位址，或埠被占用等原因）、MCP 開關與埠號、複製 MCP 設定。**客戶端**：背景模式、封鎖 Mojang 服務。點一下設定列就會切換，「套用」與「完成」在右下角。MCP 與背景模式按「套用」或「完成」當場生效；封鎖 Mojang 服務要重新啟動遊戲。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
 
 設定存在 `config/abmpt-advanceddummy/config.properties`：
 

@@ -1,45 +1,54 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.sparxilium.abmpt.advanceddummy.ui;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.MultiLineTextWidget;
-import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.BackgroundMode;
 import net.sparxilium.abmpt.advanceddummy.McpService;
 import net.sparxilium.abmpt.advanceddummy.privacy.PrivacyConfig;
+import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Category;
+import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Flat;
+import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Label;
+import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Row;
 
 import java.io.IOException;
+import java.util.function.Supplier;
 
 /**
- * 遊戲內設定（選項 → ABMPT-AdvancedDummy）：MCP 開關、埠號、狀態、複製 token，背景模式，減少對外連線。
- * MCP 與背景模式按「套用」或「完成」時當場生效；減少對外連線要重新啟動遊戲。
+ * 遊戲內設定（選項 → ABMPT-AdvancedDummy）：左邊分類（MCP 服務、客戶端），右邊分區的設定列，右下角套用與完成。
+ * 扁平深色風格，不用原版的方塊按鈕。MCP 與背景模式按「套用」或「完成」時當場生效；減少對外連線要重新啟動遊戲。
  * 只給使用者操作：MCP 工具不能操作這個畫面（見 ScreenTools）。
  */
 public final class SettingsScreen extends Screen {
     private static final String KEY = "abmpt-advanceddummy.settings.";
-    private static final int FULL = 310;
-    private static final int HALF = 150;
+    private static final Identifier ICON = Identifier.fromNamespaceAndPath(AdvancedDummyClient.MOD_ID, "icon.png");
+    private static final int MARGIN = 8;
+    private static final int SIDEBAR = 160;
+    private static final int ROW = 18;
 
     private final Screen lastScreen;
-    private HeaderAndFooterLayout layout;
     private final McpService mcp = McpService.get();
 
-    // 畫面重建（套用、調整視窗大小）時保留尚未存檔的值
+    // 切換分類、調整視窗大小時保留尚未存檔的值
+    private int category;
     private boolean mcpEnabled;
     private String port;
     private boolean background;
     private boolean blockMojang;
-    private Component message;
+    private Component message = Component.empty();
+    private int messageColor = FlatWidgets.ON;
 
+    private Flat apply;
+    private int contentX;
+    private int contentWidth;
+    private int contentBottom;
     private EditBox portBox;
 
     public SettingsScreen(Screen lastScreen) {
@@ -53,55 +62,85 @@ public final class SettingsScreen extends Screen {
 
     @Override
     protected void init() {
-        // 每次重建（套用、切換、調整視窗大小）都用新的 layout，否則舊的元件會留在 layout 裡再被加一次
-        layout = new HeaderAndFooterLayout(this, 33, 33);
-        layout.addTitleHeader(title, font);
-        LinearLayout col = layout.addToContents(LinearLayout.vertical().spacing(6));
-
-        col.addChild(new StringWidget(Component.translatable(KEY + "mcp").withStyle(ChatFormatting.YELLOW), font));
-        col.addChild(new MultiLineTextWidget(status(), font).setMaxWidth(FULL));
-
-        LinearLayout row1 = col.addChild(LinearLayout.horizontal().spacing(10));
-        row1.addChild(CycleButton.onOffBuilder(mcpEnabled).create(0, 0, HALF, 20,
-                Component.translatable(KEY + "mcp.enabled"), (b, v) -> mcpEnabled = v));
-        portBox = new EditBox(font, 0, 0, HALF, 20, Component.translatable(KEY + "mcp.port"));
-        portBox.setMaxLength(5);
-        portBox.setValue(port);
-        portBox.setResponder(v -> port = v);
-        portBox.setHint(Component.translatable(KEY + "mcp.port"));
-        portBox.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.port.tooltip")));
-        row1.addChild(portBox);
-
-        LinearLayout row2 = col.addChild(LinearLayout.horizontal().spacing(10));
-        row2.addChild(Button.builder(Component.translatable(KEY + "apply"), b -> {
-            if (save()) rebuildWidgets();
-        }).width(HALF).build());
-        Button copy = Button.builder(Component.translatable(KEY + "mcp.copyToken"), b -> {
-            minecraft.keyboardHandler.setClipboard(mcpJson(mcp.port(), mcp.token()));
-            message = Component.translatable(KEY + "mcp.copied").withStyle(ChatFormatting.GREEN);
-            rebuildWidgets();
-        }).width(HALF).tooltip(Tooltip.create(Component.translatable(KEY + "mcp.copyToken.tooltip"))).build();
-        copy.active = mcp != null;
-        row2.addChild(copy);
-
-        col.addChild(new StringWidget(Component.translatable(KEY + "client").withStyle(ChatFormatting.YELLOW), font));
-        col.addChild(CycleButton.onOffBuilder(background).create(0, 0, FULL, 20,
-                Component.translatable(KEY + "background"), (b, v) -> background = v))
-                .setTooltip(Tooltip.create(Component.translatable(KEY + "background.tooltip")));
-        col.addChild(CycleButton.onOffBuilder(blockMojang).create(0, 0, FULL, 20,
-                Component.translatable(KEY + "privacy"), (b, v) -> {
-                    blockMojang = v;
-                    rebuildWidgets();
-                }))
-                .setTooltip(Tooltip.create(Component.translatable(KEY + "privacy.tooltip")));
-        if (blockMojang != PrivacyConfig.enabled()) {
-            col.addChild(new StringWidget(Component.translatable(KEY + "privacy.restart").withStyle(ChatFormatting.GOLD), font));
+        // 側欄：分類
+        int y = MARGIN + 40;
+        String[] names = {"mcp", "client"};
+        for (int i = 0; i < names.length; i++) {
+            int index = i;
+            addRenderableWidget(new Category(MARGIN, y, SIDEBAR, Component.translatable(KEY + names[i]),
+                    () -> category == index, () -> {
+                        category = index;
+                        rebuildWidgets();
+                    }));
+            y += ROW;
         }
-        if (message != null) col.addChild(new MultiLineTextWidget(message, font).setMaxWidth(FULL));
 
-        layout.addToFooter(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).width(200).build());
-        layout.visitWidgets(this::addRenderableWidget);
-        repositionElements();
+        // 內容
+        contentX = MARGIN + SIDEBAR + 6;
+        contentWidth = Math.min(330, width - contentX - MARGIN);
+        y = MARGIN;
+        portBox = null;
+        if (category == 0) {
+            y = section(y, "mcp");
+            addRenderableWidget(new Label(contentX, y, contentWidth, ROW, this::status, this::statusColor, false));
+            y += ROW;
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "mcp.enabled"),
+                    () -> onOff(mcpEnabled), () -> mcpEnabled ? FlatWidgets.ON : FlatWidgets.OFF, () -> mcpEnabled = !mcpEnabled));
+            y += ROW;
+            Label portLabel = addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
+                    () -> Component.translatable(KEY + "mcp.port"), () -> FlatWidgets.TEXT, false));
+            portLabel.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.port.tooltip")));
+            portBox = new EditBox(font, contentX + contentWidth - 6 - 40, y + 5, 40, 10, Component.translatable(KEY + "mcp.port"));
+            portBox.setBordered(false);
+            portBox.setMaxLength(5);
+            portBox.setTextShadow(false);
+            portBox.setValue(port);
+            portBox.setResponder(v -> port = v);
+            addRenderableWidget(portBox);
+            y += ROW;
+            Row copy = addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "mcp.copyToken"),
+                    () -> Component.translatable(KEY + "mcp.copy"), () -> FlatWidgets.ACCENT, this::copy));
+            copy.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.copyToken.tooltip")));
+            copy.active = mcp != null;
+            y += ROW;
+        } else {
+            y = section(y, "client");
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "background"),
+                    () -> onOff(background), () -> background ? FlatWidgets.ON : FlatWidgets.OFF, () -> background = !background))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "background.tooltip")));
+            y += ROW;
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "privacy"),
+                    () -> onOff(blockMojang), () -> blockMojang ? FlatWidgets.ON : FlatWidgets.OFF, () -> blockMojang = !blockMojang))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "privacy.tooltip")));
+            y += ROW;
+            addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
+                    () -> blockMojang != PrivacyConfig.enabled() ? Component.translatable(KEY + "privacy.restart") : Component.empty(),
+                    () -> FlatWidgets.WARN, false));
+            y += ROW;
+        }
+        addRenderableWidget(new Label(contentX, y, contentWidth, 30, () -> message, () -> messageColor, false));
+        contentBottom = y + 30;
+
+        // 右下角
+        int bx = width - MARGIN - 80;
+        int by = height - MARGIN - 20;
+        addRenderableWidget(new Flat(bx, by, 80, CommonComponents.GUI_DONE, this::onClose));
+        apply = addRenderableWidget(new Flat(bx, by - 24, 80, Component.translatable(KEY + "apply"), () -> save()));
+    }
+
+    private int section(int y, String key) {
+        addRenderableWidget(new Label(contentX, y, contentWidth, 16, () -> Component.translatable(KEY + key), () -> FlatWidgets.ACCENT, true));
+        return y + 18;
+    }
+
+    private static Component onOff(boolean on) {
+        return on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
+    }
+
+    private void copy() {
+        minecraft.keyboardHandler.setClipboard(mcpJson(mcp.port(), mcp.token()));
+        message = Component.translatable(KEY + "mcp.copied");
+        messageColor = FlatWidgets.ON;
     }
 
     /** 複製到剪貼簿的 MCP 用戶端設定（貼進 .mcp.json 的 mcpServers）。 */
@@ -115,25 +154,35 @@ public final class SettingsScreen extends Screen {
     }
 
     private Component status() {
-        if (mcp == null) return Component.translatable(KEY + "mcp.status.noConfig").withStyle(ChatFormatting.RED);
-        if (mcp.running()) {
-            return Component.translatable(KEY + "mcp.status.running", "http://127.0.0.1:" + mcp.port() + "/mcp")
-                    .withStyle(ChatFormatting.GREEN);
-        }
-        if (!mcp.enabled()) return Component.translatable(KEY + "mcp.status.disabled").withStyle(ChatFormatting.GRAY);
-        return Component.translatable(KEY + "mcp.status.error", String.valueOf(mcp.error())).withStyle(ChatFormatting.RED);
+        if (mcp == null) return Component.translatable(KEY + "mcp.status.noConfig");
+        if (mcp.running()) return Component.translatable(KEY + "mcp.status.running", "http://127.0.0.1:" + mcp.port() + "/mcp");
+        if (!mcp.enabled()) return Component.translatable(KEY + "mcp.status.disabled");
+        return Component.translatable(KEY + "mcp.status.error", String.valueOf(mcp.error()));
+    }
+
+    private int statusColor() {
+        if (mcp != null && mcp.running()) return FlatWidgets.ON;
+        if (mcp != null && !mcp.enabled()) return FlatWidgets.DIM;
+        return FlatWidgets.OFF;
+    }
+
+    /** 有沒有還沒套用的變更。 */
+    private boolean dirty() {
+        if (background != BackgroundMode.enabled() || blockMojang != PrivacyConfig.saved()) return true;
+        if (mcp == null) return false;
+        return mcpEnabled != mcp.enabled() || !port.trim().equals(Integer.toString(mcp.port()));
     }
 
     /** 存檔並套用；有錯誤時顯示在畫面上並回傳 false。 */
     private boolean save() {
-        message = null;
+        message = Component.empty();
         int p;
         try {
             p = Integer.parseInt(port.trim());
             if (p < 1 || p > 65535) throw new NumberFormatException();
         } catch (NumberFormatException e) {
-            message = Component.translatable(KEY + "mcp.port.invalid").withStyle(ChatFormatting.RED);
-            rebuildWidgets();
+            message = Component.translatable(KEY + "mcp.port.invalid");
+            messageColor = FlatWidgets.OFF;
             return false;
         }
         try {
@@ -141,16 +190,33 @@ public final class SettingsScreen extends Screen {
             else BackgroundMode.set(background);
             if (blockMojang != PrivacyConfig.saved()) PrivacyConfig.save(blockMojang);
         } catch (IOException e) {
-            message = Component.translatable(KEY + "saveFailed", e.getMessage()).withStyle(ChatFormatting.RED);
-            rebuildWidgets();
+            message = Component.translatable(KEY + "saveFailed", e.getMessage());
+            messageColor = FlatWidgets.OFF;
             return false;
         }
         return true;
     }
 
     @Override
-    protected void repositionElements() {
-        if (layout != null) layout.arrangeElements();
+    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(g, mouseX, mouseY, partialTick);
+        // 側欄與內容的底板
+        g.fill(MARGIN, MARGIN, MARGIN + SIDEBAR, height - MARGIN, FlatWidgets.PANEL);
+        g.fill(contentX, MARGIN, contentX + contentWidth, contentBottom, FlatWidgets.PANEL);
+        // 側欄標頭：圖示、名稱、版本
+        g.blit(RenderPipelines.GUI_TEXTURED, ICON, MARGIN + 6, MARGIN + 7, 0f, 0f, 24, 24, 256, 256, 256, 256);
+        g.text(font, "ABMPT-AdvancedDummy", MARGIN + 36, MARGIN + 9, FlatWidgets.TEXT, false);
+        g.text(font, AdvancedDummyClient.version, MARGIN + 36, MARGIN + 20, FlatWidgets.DIM, false);
+        // 埠號輸入框的底
+        if (portBox != null) {
+            g.fill(portBox.getX() - 4, portBox.getY() - 3, portBox.getRight() + 2, portBox.getBottom() + 1, 0x80000000);
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        if (apply != null) apply.active = dirty();
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
     }
 
     @Override
