@@ -23,14 +23,31 @@ public final class ToastCapture {
 
     private ToastCapture() {}
 
+    /** 同一個 tick 內解鎖的配方，tick 結束時合併成一則（只在 client 執行緒使用）。 */
+    private static final java.util.LinkedHashSet<String> pendingRecipes = new java.util.LinkedHashSet<>();
+
     public static void init(MessageLog messageLog) {
         log = messageLog;
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> flushRecipes());
+    }
+
+    /** 由 RecipeToast 的 mixin 呼叫：每個解鎖的配方一次。 */
+    public static void recipe(net.minecraft.world.item.ItemStack unlocked) {
+        pendingRecipes.add(Texts.plain(unlocked.getHoverName()) + " (" + Items.id(unlocked) + ")");
+    }
+
+    private static void flushRecipes() {
+        MessageLog l = log;
+        if (pendingRecipes.isEmpty() || l == null) return;
+        l.add("event", "toast [recipe] New recipes unlocked: " + String.join(", ", pendingRecipes), null, null, null);
+        pendingRecipes.clear();
     }
 
     /** 由 ToastManager 的 mixin 在 client 執行緒呼叫。 */
     public static void record(Toast toast) {
         MessageLog l = log;
-        if (l == null) return;
+        if (l == null || toast instanceof RecipeToast) return; // 配方提示由 recipe() 逐項記錄
+
         String text;
         try {
             text = describe(toast);
@@ -55,7 +72,7 @@ public final class ToastCapture {
                 yield "toast [system] " + join(acc.advanceddummy$titleLines()) + joinWithColon(acc.advanceddummy$messageLines());
             }
             case TutorialToast t -> "toast [tutorial] " + join(((TutorialToastAccessor) t).advanceddummy$lines());
-            case RecipeToast r -> "toast [recipe] New recipes unlocked";
+
             default -> "toast [" + toast.getClass().getSimpleName() + "]";
         };
     }

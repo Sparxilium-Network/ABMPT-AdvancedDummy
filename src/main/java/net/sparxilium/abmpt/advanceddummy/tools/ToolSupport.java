@@ -2,6 +2,8 @@
 package net.sparxilium.abmpt.advanceddummy.tools;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -12,6 +14,7 @@ import net.sparxilium.abmpt.advanceddummy.game.Texts;
 import net.sparxilium.abmpt.advanceddummy.mcp.Args;
 import net.sparxilium.abmpt.advanceddummy.mcp.Schema;
 import net.sparxilium.abmpt.advanceddummy.mcp.ToolException;
+import net.sparxilium.abmpt.advanceddummy.mcp.ToolResult;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -55,12 +58,31 @@ final class ToolSupport {
     }
 
     static String formatEntries(List<MessageLog.Entry> entries, boolean includeJson) {
+        return formatEntries(entries, includeJson, false);
+    }
+
+    static Schema formatParam(Schema s) {
+        return s.enumeration("format", "plain (default): plain text. tagged: colors and decorations as MiniMessage-like tags, "
+                + "e.g. <gold>[Shop]</gold> <green>Bought!</green>, to compare with plugin configs.", false, "plain", "tagged");
+    }
+
+    static boolean tagged(Args a) throws ToolException {
+        return "tagged".equals(a.optString("format", "plain"));
+    }
+
+    static String formatEntries(List<MessageLog.Entry> entries, boolean includeJson, boolean tagged) {
         StringBuilder sb = new StringBuilder();
         for (MessageLog.Entry e : entries) {
             sb.append('#').append(e.id()).append(' ').append(TIME.format(e.time())).append(" [").append(e.type()).append("] ");
             if (e.sender() != null) sb.append('<').append(e.sender()).append("> ");
-            sb.append(e.text()).append('\n');
-            for (String b : e.buttons()) sb.append("    ").append(b).append('\n');
+            if (tagged && e.component() instanceof Component c) {
+                sb.append(Texts.tagged(c, Style.EMPTY)).append('\n');
+                List<Texts.Button> bs = Texts.buttons(c);
+                for (int i = 0; i < bs.size(); i++) sb.append("    ").append(Texts.describe(i + 1, bs.get(i), true)).append('\n');
+            } else {
+                sb.append(e.text()).append('\n');
+                for (String b : e.buttons()) sb.append("    ").append(b).append('\n');
+            }
             if (includeJson && e.json() != null) sb.append("    json: ").append(e.json()).append('\n');
         }
         return sb.toString();
@@ -79,13 +101,17 @@ final class ToolSupport {
     }
 
     static String describeWindow(Minecraft mc) {
+        return describeWindow(mc, false);
+    }
+
+    static String describeWindow(Minecraft mc, boolean tagged) {
         AbstractContainerMenu menu = openMenu(mc);
         var screen = mc.gui.screen();
         if (menu == null) {
             return screen == null ? "No window open." : "No container open. Current screen: " + screenName(screen);
         }
         StringBuilder sb = new StringBuilder();
-        String title = screen != null ? Texts.plain(screen.getTitle()) : "";
+        String title = screen != null ? Texts.render(screen.getTitle(), tagged) : "";
         int containerSlots = 0;
         for (Slot s : menu.slots) if (!(s.container instanceof Inventory)) containerSlots++;
         sb.append("Window \"").append(title).append("\" (")
@@ -96,10 +122,10 @@ final class ToolSupport {
             if (s.container instanceof Inventory) continue;
             if (s.getItem().isEmpty()) continue;
             any = true;
-            sb.append("  slot ").append(i).append(": ").append(Items.describe(s.getItem())).append('\n');
+            sb.append("  slot ").append(i).append(": ").append(Items.describe(s.getItem(), tagged)).append('\n');
         }
         if (!any) sb.append("  (empty)\n");
-        if (!menu.getCarried().isEmpty()) sb.append("  cursor: ").append(Items.describe(menu.getCarried())).append('\n');
+        if (!menu.getCarried().isEmpty()) sb.append("  cursor: ").append(Items.describe(menu.getCarried(), tagged)).append('\n');
         return sb.toString();
     }
 
@@ -114,6 +140,35 @@ final class ToolSupport {
 
     static String screenName(net.minecraft.client.gui.screens.Screen screen) {
         return screen.getClass().getSimpleName() + " \"" + Texts.plain(screen.getTitle()) + "\"";
+    }
+
+    static final com.google.gson.Gson PRETTY = new com.google.gson.GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    static ToolResult json(com.google.gson.JsonElement e) {
+        return ToolResult.text(PRETTY.toJson(e));
+    }
+
+    /** cursor 之後收到的訊息，格式為 {@code messages:\n...}。 */
+    static String messages(MessageLog log, long cursor, boolean tagged) {
+        MessageLog.Query q = log.query(new MessageLog.Filter(cursor, null, null), 100);
+        return "messages:\n" + (q.entries().isEmpty() ? "(none)\n" : formatEntries(q.entries(), false, tagged));
+    }
+
+    /** 操作前的容器與畫面，用來判斷操作後是否打開了新的視窗或畫面。 */
+    record WindowSnapshot(AbstractContainerMenu menu, net.minecraft.client.gui.screens.Screen screen) {
+        static WindowSnapshot take(Minecraft mc) {
+            return new WindowSnapshot(mc.player == null ? null : openMenu(mc), mc.gui.screen());
+        }
+
+        /** 有新視窗時回傳 {@code \nwindow opened: ...}，有新的非容器畫面時回傳 {@code \nscreen opened: ...}，否則空字串。 */
+        String changes(Minecraft mc, boolean tagged) {
+            if (mc.player == null) return "";
+            AbstractContainerMenu now = openMenu(mc);
+            if (now != null && now != menu) return "\nwindow opened: " + describeWindow(mc, tagged).strip();
+            var s = mc.gui.screen();
+            if (now == null && s != null && s != screen) return "\nscreen opened: " + screenName(s);
+            return "";
+        }
     }
 
     static void sleep(long ms) throws InterruptedException {

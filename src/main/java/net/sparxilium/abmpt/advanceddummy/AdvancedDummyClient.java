@@ -13,6 +13,9 @@ import net.sparxilium.abmpt.advanceddummy.mcp.McpProtocol;
 import net.sparxilium.abmpt.advanceddummy.tools.BlockTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ChatTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ConnectionTools;
+import net.sparxilium.abmpt.advanceddummy.tools.EntityTools;
+import net.sparxilium.abmpt.advanceddummy.tools.HudTools;
+import net.sparxilium.abmpt.advanceddummy.tools.ItemTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ScreenshotTool;
 import net.sparxilium.abmpt.advanceddummy.tools.StatusTools;
 import net.sparxilium.abmpt.advanceddummy.tools.WindowTools;
@@ -28,8 +31,11 @@ public final class AdvancedDummyClient implements ClientModInitializer {
             ABMPT-AdvancedDummy controls one real Minecraft client (the player the launcher logged in with).
             Tool names and parameters follow ABMPT-TestDummy so the same test scripts work on both; the bot parameter is accepted
             and ignored. Use connect to join a server, bot-status to check state, run-command / read-chat / wait-for-message for
-            messages (send-chat and run-command return a cursor to pass as sinceId), get-window / click-window for GUIs, and
-            screenshot only when the visual result matters. Regular expressions are Java syntax and match plain text.""";
+            messages (send-chat and run-command return a cursor to pass as sinceId), click-chat for chat buttons, get-hud for the
+            scoreboard / boss bars / tab list, get-window / click-window for GUIs opened with use-item, interact-block or
+            interact-entity, and screenshot only when the visual result matters. The player does not walk: teleport it with
+            run-command tp. Reach and line of sight are those of a real player. format: "tagged" shows colors as tags.
+            Regular expressions are Java syntax and match plain text.""";
 
     private McpHttpServer server;
 
@@ -56,6 +62,9 @@ public final class AdvancedDummyClient implements ClientModInitializer {
         new ChatTools(log).register(protocol);
         new WindowTools(log).register(protocol);
         new BlockTools(log).register(protocol);
+        new HudTools().register(protocol);
+        new ItemTools(log).register(protocol);
+        new EntityTools(log).register(protocol);
         new ScreenshotTool().register(protocol);
 
         server = new McpHttpServer(protocol, new HttpGuard(config.token(), config.port()), config.port(), LOG::warn);

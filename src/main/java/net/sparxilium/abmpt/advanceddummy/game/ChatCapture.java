@@ -39,7 +39,7 @@ public final class ChatCapture {
         List<String> buttons = new ArrayList<>();
         List<Texts.Button> found = Texts.buttons(c);
         for (int i = 0; i < found.size(); i++) buttons.add(Texts.describe(i + 1, found.get(i)));
-        log.add(type, Texts.plain(c), sender, Texts.json(c), buttons);
+        log.add(type, Texts.plain(c), sender, Texts.json(c), buttons, c);
     }
 
     public void event(String text) {

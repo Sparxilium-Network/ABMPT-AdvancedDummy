@@ -5,4 +5,4 @@
 | `decisions/scope.md` | 定位（TestDummy 的驗收軌、真實客戶端）、方案 A（手動啟動）、改為只支援 26.3、工具沿用 TestDummy 名稱、背景模式、No Chat Reports | scope, poc, testdummy, launch, version, background, no-chat-reports |
 | `decisions/build-maven.md` | 用 Maven 不用 Loom 的做法：.mc 本機 repo、Fabric API 個別模組、Knot 啟動腳本、不散布 Mojang 檔案、26.3／26.4 API 差異 | maven, loom, fabric, mojang, classpath, knot, api |
 | `decisions/mcp-transport.md` | 自寫 MCP（不用官方 SDK，實測相依 9.6 MB）、Netty、無 session、127.0.0.1、token、Host/Origin 檢查 | mcp, sdk, netty, http, token, security |
-| `verification/poc.md` | POC 實測：單元測試、26.3 客戶端連 ABMPT Paper 26.2 + ViaVersion、各工具、GUI、截圖、背景模式、未驗證項目 | test, verification, abmpt, viaversion, screenshot, mixin, background |
+| `verification/poc.md` | POC 實測：單元測試、26.3 客戶端連 ABMPT Paper 26.2 + ViaVersion、各工具、GUI、截圖、背景模式、補齊的 TestDummy 工具（click-chat、get-hud、物品、方塊、實體、交易、釣魚）、未驗證項目 | test, verification, abmpt, viaversion, screenshot, mixin, background, trade, fish, hud |

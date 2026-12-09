@@ -24,8 +24,23 @@
 ## 右上角提示
 - 背景模式下 `/advancement grant`、`/recipe give`、進服時的教學與「聊天訊息無法驗證」系統提示都沒有顯示（截圖確認），並記成 `event`：`toast [advancement/task] Stone Age: Mine Stone with your new Pickaxe`、`toast [recipe] New recipes unlocked`、`toast [tutorial] Social Interactions Press P to open`、`toast [system] Chat messages can't be verified: ...`。
 
+## 補齊 TestDummy 工具（2026-12-09）
+同一個環境，以下都在遊戲中實測通過：
+- `format: tagged`：`tellraw` 輸出 `<gold>Shop </gold><green><bold>[Buy]</bold></green>...`。
+- `click-chat`：列出按鈕、以文字選按鈕執行 run_command、suggest_command 預設只回報、`send` + `append` 送出。
+- `get-hud`：側欄（隊伍前綴、分數）、Boss 血條、Tab 列表、`belowName: null`。
+- `hold-item`（快捷欄、頭盔、副手）、`look`、`use-item`（丟雪球、拉弓 1200 ms 射出箭）、`toss-item`、`set-settings`。
+- `block-info`、`find-blocks`（`*_sign`、水）、`edit-sign`、`dig-block`（鑽石鎬挖石頭 300 ms）、`place-block`、`place-entity`（盔甲座）、`interact-block`（`sneak`）。
+- `list-entities`（自訂名稱、掉落物）、`interact-entity`（攻擊盔甲座、右鍵村民開啟交易視窗）、`trade`（列出報價、交易 2 次，背包變化正確）、`fish`（釣到鮭魚）。
+- 實測中發現並修正：
+  - 超過 256 字的指令讓伺服器以 `Failed to decode packet 'serverbound/minecraft:chat_command'` 斷線 → 送出前檢查長度。
+  - 一次解鎖多個配方時有十幾則 `toast [recipe]` → 同一個 tick 合併成一則並列出配方。
+  - 交易時付款格中的材料沒算進背包變化 → 計入付款格與游標。
+
 ## 未驗證
 - 靜音只確認 mixin 套用成功，沒有實際聽輸出。
 - 視窗第一次開啟時仍會取得焦點（作業系統行為，背景模式沒有處理）。
 - 用一般啟動器（官方、Prism）安裝模組的情況、Mojang 內建 Java runtime。
 - 標題、action bar、kick／death 事件、`reconnect`、`disconnect`。
+- `fish` 的漁獲常掉在玩家附近但沒撿起（測試平台懸空，漁獲掉到下方），回傳中會列出地上的漁獲。
+- `click-chat` 的 `custom` 點擊事件（需要支援的插件）、插件商店的交易視窗。

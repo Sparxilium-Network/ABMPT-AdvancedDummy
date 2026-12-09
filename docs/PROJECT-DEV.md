@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-09 ｜ 基於 commit：（第一個 commit 之前）
+> 最後修改：2026-12-09 ｜ 基於 commit：b6f67be
 
 相關文件：[MCP 工具一覽](MCP-TOOLS.md)。新增或修改工具時，要同步更新 MCP-TOOLS.md。
 
@@ -32,8 +32,8 @@ Fabric 訊息事件 ──► ChatCapture ──► MessageLog（環形緩衝、
 | `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties` 與 `token` |
 | `.../BackgroundMode.java`、`mixin/` | 背景模式 |
 | `.../mcp/` | MCP 協定（`McpProtocol`）、HTTP（`McpHttpServer`）、安全檢查（`HttpGuard`）、參數與 schema 輔助。不依賴 Minecraft（`McpHttpServer` 只依賴 Netty） |
-| `.../game/` | `MessageLog`（純 Java）、`ChatCapture`、`ClientThread`、`Texts`（Component 轉文字／JSON／按鈕）、`Items` |
-| `.../tools/` | 各組工具 |
+| `.../game/` | `MessageLog`（純 Java）、`ChatCapture`、`ToastCapture`、`ClientThread`、`Texts`（Component 轉文字／tagged／JSON／按鈕）、`Items`、`Digging`（挖掘進度，由 `MinecraftMixin` 在 `continueAttack` 每 tick 推進） |
+| `.../tools/` | 各組工具：`StatusTools`、`ConnectionTools`、`ChatTools`、`WindowTools`、`HudTools`、`ItemTools`、`BlockTools`、`EntityTools`、`ScreenshotTool`；共用輔助在 `ToolSupport` |
 | `src/test/` | JUnit 單元測試（不需要遊戲） |
 | `tools/McDevSetup.java` | 從 Mojang 下載客戶端、函式庫（與 assets）到 `.mc/` |
 | `tools/dev-client/pom.xml`、`tools/run-client.ps1` | 啟動開發用客戶端 |

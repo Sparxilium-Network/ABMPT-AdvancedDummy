@@ -10,7 +10,12 @@
     "ToastManagerMixin",
     "SystemToastAccessor",
     "TutorialToastAccessor",
-    "AdvancementToastAccessor"
+    "AdvancementToastAccessor",
+    "PlayerTabOverlayAccessor",
+    "BossHealthOverlayAccessor",
+    "SignEditScreenAccessor",
+    "FishingHookAccessor",
+    "RecipeToastMixin"
   ],
   "injectors": {
     "defaultRequire": 1

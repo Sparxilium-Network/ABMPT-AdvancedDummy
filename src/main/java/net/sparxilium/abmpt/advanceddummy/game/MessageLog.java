@@ -21,8 +21,11 @@ import java.util.regex.Pattern;
 public final class MessageLog {
     public static final List<String> TYPES = List.of("chat", "system", "actionbar", "title", "subtitle", "event");
 
-    /** {@code buttons} 是訊息中按鈕的說明行（見 {@link Texts#describe}），沒有時為空清單。 */
-    public record Entry(long id, Instant time, String type, String text, String sender, JsonElement json, List<String> buttons) {}
+    /**
+     * {@code buttons} 是訊息中按鈕的說明行（見 {@link Texts#describe}），沒有時為空清單。
+     * {@code component} 是遊戲收到的原始 Component（tagged 格式與 click-chat 用；測試時可為 null）。
+     */
+    public record Entry(long id, Instant time, String type, String text, String sender, JsonElement json, List<String> buttons, Object component) {}
 
     public record Filter(Long sinceId, Set<String> types, Pattern pattern) {
         boolean test(Entry e) {
@@ -51,10 +54,14 @@ public final class MessageLog {
     }
 
     public Entry add(String type, String text, String sender, JsonElement json, List<String> buttons) {
+        return add(type, text, sender, json, buttons, null);
+    }
+
+    public Entry add(String type, String text, String sender, JsonElement json, List<String> buttons, Object component) {
         List<Waiter> done = new ArrayList<>();
         Entry e;
         synchronized (this) {
-            e = new Entry(nextId++, Instant.now(), type, text, sender, json, buttons == null ? List.of() : List.copyOf(buttons));
+            e = new Entry(nextId++, Instant.now(), type, text, sender, json, buttons == null ? List.of() : List.copyOf(buttons), component);
             entries.addLast(e);
             while (entries.size() > capacity) entries.removeFirst();
             for (Waiter w : waiters) if (w.filter.test(e)) done.add(w);
@@ -62,6 +69,12 @@ public final class MessageLog {
         }
         for (Waiter w : done) w.future.complete(e);
         return e;
+    }
+
+    /** 指定 id 的訊息；不在紀錄中（id 錯誤或已被移除）時回傳 null。 */
+    public synchronized Entry get(long id) {
+        for (Entry e : entries) if (e.id() == id) return e;
+        return null;
     }
 
     public synchronized Query query(Filter f, int limit) {

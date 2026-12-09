@@ -28,24 +28,27 @@ public final class WindowTools {
     public void register(McpProtocol p) {
         p.register(new Tool("list-inventory",
                 "List the player's inventory: slot, item id, count, display name, lore. Slots 0-8 hotbar, 9-35 main, 36-39 armor, 40 off-hand.",
-                withBot(Schema.object()).build(),
-                a -> listInventory()));
+                formatParam(withBot(Schema.object())).build(),
+                a -> listInventory(tagged(new Args(a)))));
         p.register(new Tool("get-window",
                 "Show the open container or plugin GUI: title, menu type, container slot count and items (container slots only, "
                         + "not the player inventory part).",
-                withBot(Schema.object()).build(),
-                a -> ToolResult.text(onClient(() -> {
-                    Minecraft mc = Minecraft.getInstance();
-                    requireInWorld(mc);
-                    return describeWindow(mc);
-                }))));
+                formatParam(withBot(Schema.object())).build(),
+                a -> {
+                    boolean tagged = tagged(new Args(a));
+                    return ToolResult.text(onClient(() -> {
+                        Minecraft mc = Minecraft.getInstance();
+                        requireInWorld(mc);
+                        return describeWindow(mc, tagged);
+                    }));
+                }));
         p.register(new Tool("click-window",
                 "Click a slot of the open window like a player, then return the window and the messages received.",
-                withBot(Schema.object()
+                formatParam(withBot(Schema.object()
                         .integer("slot", "Slot index as shown by get-window.", true)
                         .enumeration("button", "Mouse button (default left).", false, "left", "right")
                         .bool("shift", "Shift-click (quick move).", false)
-                        .integer("waitMs", "Wait after clicking (default 500).", false)).build(),
+                        .integer("waitMs", "Wait after clicking (default 500).", false))).build(),
                 a -> clickWindow(new Args(a))));
         p.register(new Tool("close-window",
                 "Close the open window or screen.",
@@ -66,7 +69,7 @@ public final class WindowTools {
                 }))));
     }
 
-    private ToolResult listInventory() throws Exception {
+    private ToolResult listInventory(boolean tagged) throws Exception {
         return ToolResult.text(onClient(() -> {
             Minecraft mc = Minecraft.getInstance();
             requireInWorld(mc);
@@ -77,7 +80,7 @@ public final class WindowTools {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 any = true;
-                sb.append("  slot ").append(i).append(": ").append(Items.describe(s)).append('\n');
+                sb.append("  slot ").append(i).append(": ").append(Items.describe(s, tagged)).append('\n');
             }
             if (!any) sb.append("  (empty)\n");
             return sb.toString();
@@ -89,6 +92,7 @@ public final class WindowTools {
         int button = "right".equals(a.optString("button", "left")) ? 1 : 0;
         boolean shift = a.optBool("shift", false);
         long wait = a.optLong("waitMs", 500, 0, 30_000);
+        boolean tagged = tagged(a);
         long cursor = onClient(() -> {
             Minecraft mc = Minecraft.getInstance();
             requireInWorld(mc);
@@ -103,8 +107,8 @@ public final class WindowTools {
             return c;
         });
         sleep(wait);
-        String window = onClient(() -> describeWindow(Minecraft.getInstance()));
+        String window = onClient(() -> describeWindow(Minecraft.getInstance(), tagged));
         MessageLog.Query q = log.query(new MessageLog.Filter(cursor, null, null), 100);
-        return ToolResult.text(window + (q.entries().isEmpty() ? "" : "Messages:\n" + formatEntries(q.entries(), false)));
+        return ToolResult.text(window + (q.entries().isEmpty() ? "" : "Messages:\n" + formatEntries(q.entries(), false, tagged)));
     }
 }
