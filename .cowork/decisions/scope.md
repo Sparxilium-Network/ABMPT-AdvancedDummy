@@ -6,6 +6,7 @@
 - 使用者決定：用模組內的 MCP，不用 computer use；回傳以結構化文字為主，截圖只在需要時用，而且可裁切／縮小。
 - 版本：原本指定只支援 26.4；實作中發現 ViaVersion（最新 5.12.4-SNAPSHOT）只支援到 26.3、No Chat Reports 也沒有 26.4 版，使用者決定**改為只支援 26.3**。伺服器版本差異交給伺服器端的 ViaVersion（使用者：伺服器版本不重要）。
 - 啟動方式：先做方案 A（使用者自己用啟動器開遊戲，模組在遊戲內提供 MCP）。方案 B（常駐 companion 透過 Prism CLI 按需啟動）與 C（自製啟動器）在 POC 確認後再討論（使用者指示）。
+- 2026-12-09 使用者決定：考慮到使用次數，**不做** Docker 容器 companion（在容器內以 Prism Launcher 建立／啟動多個客戶端、依 `bot` 轉送工具）的方案，回歸純模組（方案 A）。跨網段問題因客戶端跑在開發主機上（兩個網段都連得到）而不存在。
 - 工具名稱與參數沿用 TestDummy，`bot` 參數接受但忽略；`bot-create` 改為 `connect`。正規表示式是 Java 語法。POC 範圍：bot-status、connect/disconnect/reconnect、send-chat、run-command、read-chat、wait-for-message、list-inventory、get-window、click-window、close-window、interact-block（為了驗證 GUI 而加）、screenshot。`format: tagged`、`click-chat`、`get-hud`、其他互動工具之後再擴充。
 - `interact-block` 照真人：先轉頭看向目標、等 150 ms 讓朝向送出，再右鍵；先用射線（OUTLINE）檢查視線，被擋住時回報擋住的方塊，不送封包。
 - 背景模式（使用者要求）：最小化／失焦不出現暫停畫面、不搶滑鼠、不發出聲音。以 mixin 在記憶體中生效，不改 options.txt；`config.properties` 的 `backgroundMode` 可關閉。最小化時遊戲不繪製畫面，截圖會回錯誤（還原到背景、沒有焦點時可以截）。
