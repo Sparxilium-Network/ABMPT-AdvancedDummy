@@ -10,7 +10,9 @@
     "RealmsAvailabilityMixin",
     "AccountProfileKeyPairManagerMixin",
     "RealmsClientMixin",
-    "AddressCheckMixin"
+    "AddressCheckMixin",
+    "TitleScreenMixin",
+    "CommonButtonsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

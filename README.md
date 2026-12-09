@@ -47,7 +47,7 @@ token 請放在環境變數，不要寫進會進版本控制的檔案。
 
 `config/abmpt-advanceddummy/privacy.properties` 的 `blockMojangServices`（預設 `true`，改了要重新啟動）。和 MCP 無關，獨立運作。開啟時不連到 Mojang 的：
 
-- 遙測、檢舉、Realms（按下 Realms 會顯示已停用）、好友與線上狀態
+- 遙測、檢舉、Realms、好友與線上狀態（標題畫面的 Realms 與好友按鈕灰掉）
 - 帳號屬性（改由本機決定：可以進伺服器、可以聊天）、玩家封鎖名單、伺服器封鎖名單
 - 聊天簽章金鑰：啟動時不取，只有進入伺服器後 No Chat Reports 允許簽章時才取
 
