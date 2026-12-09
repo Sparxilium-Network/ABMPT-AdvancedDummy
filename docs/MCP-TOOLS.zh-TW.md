@@ -35,6 +35,8 @@
 | `get-window` | `details`、`format` | 目前開啟的容器或插件 GUI：標題、選單類型、容器格數與物品（不含玩家背包部分）；鐵砧加上經驗花費。`details` 同 `list-inventory`。 |
 | `click-window` | `slot`、`mode`、`button`（`left`／`right`）、`shift`、`hotbar`、`slots`、`waitMs`（預設 500）、`format` | 像玩家一樣點擊格子，回傳點擊後的視窗與收到的訊息。`mode`：`click`（預設；`slot: -999` 把游標上的物品丟到視窗外）、`swap`（在格子上按數字鍵，`hotbar` 0–8，40 為副手／F）、`double`（雙擊收集同種物品）、`drop`（Q，`button: right` 為 Ctrl+Q 整疊）、`drag`（拿著物品拖過 `slots`：左鍵平均分、右鍵每格一個）、`clone`（中鍵，只限創造）。 |
 | `close-window` | — | 關閉目前的視窗或畫面。 |
+| `open-inventory` | — | **TestDummy 沒有的功能。** 像按 E 一樣打開自己的背包，之後可用 `get-window`／`click-window` 操作：格 0 是合成成品，1-4 是 2x2 合成格，5-8 盔甲，9-35 主背包，36-44 快捷欄，45 副手。 |
+| `craft` | `item`、`count`（預設 1，最多 64）、`method`（`auto`、`book`、`manual`）、`grid`、`format` | **TestDummy 沒有的功能。** 像玩家一樣合成：用已開啟的工作台，或背包的 2x2 合成格（沒開視窗時自動打開背包）。`auto` 先像點配方書一樣讓伺服器擺材料，伺服器沒擺就自己一格一格擺，再 Shift 點成品移進背包。只認得配方書裡的配方；`grid`（4 或 9 個物品 ID，逐列排列，`""` 表示空格）可以自己擺任何圖案。回報成功次數與合成前後的數量；材料不夠時列出配方（標籤寫成 `#minecraft:planks`）。 |
 | `click-chat` | `messageId`、`button`（文字的一部分）或 `index`、`shift`、`send`、`append`、`settleMs`、`format` | 點擊訊息裡的按鈕。不指定按鈕時列出按鈕。`run_command` 會執行；`suggest_command` 與 insertion（`shift`）預設只回報會放進聊天欄的文字，`send: true` 才送出（可用 `append` 接在後面）；`custom` 送出自訂點擊封包；`open_url`、`copy_to_clipboard` 只回報。 |
 | `get-hud` | `players`（預設 true）、`format` | 以 JSON 回傳計分板側欄（依隊伍顏色優先、排序、最多 15 行，含隊伍前後綴與數字格式）、Boss 血條、Tab 列表（header、footer、玩家名稱、隊伍、延遲、遊戲模式、分數）、名字下方的分數。 |
 | `look` | `yaw`／`pitch`，或 `x`、`y`、`z` | 轉頭。回傳新的朝向。 |

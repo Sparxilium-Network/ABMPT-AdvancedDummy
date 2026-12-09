@@ -61,6 +61,17 @@ public final class WindowTools {
                         .integerArray("slots", "mode drag: the slots to drag across, in order.", false)
                         .integer("waitMs", "Wait after clicking (default 500).", false))).build(),
                 a -> clickWindow(new Args(a))));
+        p.register(new Tool("open-inventory",
+                "Open your own inventory like pressing E. get-window / click-window then work on it: slot 0 is the crafting result, "
+                        + "1-4 the 2x2 crafting grid, 9-35 the main inventory, 36-44 the hotbar. Close it with close-window.",
+                withBot(Schema.object()).build(),
+                a -> ToolResult.text(onClient(() -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    requireInWorld(mc);
+                    if (openMenu(mc) != null) return "A window is already open:\n" + describeWindow(mc);
+                    mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                    return describeWindow(mc);
+                }))));
         p.register(new Tool("close-window",
                 "Close the open window or screen.",
                 withBot(Schema.object()).build(),

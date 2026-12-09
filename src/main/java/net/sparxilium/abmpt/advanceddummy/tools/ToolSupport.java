@@ -94,11 +94,12 @@ final class ToolSupport {
         }
     }
 
-    /** 目前開啟的容器（不含玩家自己的背包畫面）；沒有時回傳 null。需在 client 執行緒呼叫。 */
+    /** 目前開啟的容器；玩家自己的背包只在背包畫面開著時算數。沒有時回傳 null。需在 client 執行緒呼叫。 */
     static AbstractContainerMenu openMenu(Minecraft mc) {
         if (mc.player == null) return null;
         AbstractContainerMenu menu = mc.player.containerMenu;
-        return menu == mc.player.inventoryMenu ? null : menu;
+        if (menu != mc.player.inventoryMenu) return menu;
+        return mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen ? menu : null;
     }
 
     static String describeWindow(Minecraft mc) {
@@ -137,6 +138,14 @@ final class ToolSupport {
         if (!any) sb.append("  (empty)\n");
         if (!menu.getCarried().isEmpty()) {
             sb.append("  cursor: ").append(Items.describe(menu.getCarried(), tagged, details)).append('\n');
+        }
+        if (menu == mc.player.inventoryMenu) {
+            sb.append("  player inventory: slot 0 = crafting result, 1-4 = 2x2 crafting grid, 5-8 = armor, 9-35 = main inventory, "
+                    + "36-44 = hotbar, 45 = off-hand\n");
+        } else if (menu instanceof net.minecraft.world.inventory.AbstractCraftingMenu craft) {
+            int grid = craft.getInputGridSlots().size();
+            sb.append("  crafting: slot 0 = result, 1-").append(grid).append(" = grid; your inventory follows at ")
+              .append(grid + 1).append("-").append(grid + 27).append(", hotbar ").append(grid + 28).append("-").append(grid + 36).append('\n');
         }
         // 鐵砧：插件常用來讓玩家輸入文字（輸入框的內容見 get-screen）
         if (menu instanceof net.minecraft.world.inventory.AnvilMenu anvil) {

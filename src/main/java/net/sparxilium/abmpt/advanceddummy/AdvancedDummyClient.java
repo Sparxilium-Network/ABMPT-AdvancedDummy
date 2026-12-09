@@ -14,6 +14,7 @@ import net.sparxilium.abmpt.advanceddummy.mcp.McpProtocol;
 import net.sparxilium.abmpt.advanceddummy.tools.BlockTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ChatTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ConnectionTools;
+import net.sparxilium.abmpt.advanceddummy.tools.CraftTools;
 import net.sparxilium.abmpt.advanceddummy.tools.BookTools;
 import net.sparxilium.abmpt.advanceddummy.tools.EffectTools;
 import net.sparxilium.abmpt.advanceddummy.tools.EntityTools;
@@ -42,7 +43,7 @@ public final class AdvancedDummyClient {
             and ignored. Use connect to join a server, bot-status to check state, run-command / read-chat / wait-for-message for
             messages (send-chat and run-command return a cursor to pass as sinceId), click-chat for chat buttons, get-hud for the
             scoreboard / boss bars / tab list, get-window / click-window for GUIs opened with use-item, interact-block or
-            interact-entity, get-screen / click-screen / fill-screen for every other screen (server dialogs, anvil rename, confirm,
+            interact-entity (open-inventory for your own inventory; craft to craft in it or at a crafting table), get-screen / click-screen / fill-screen for every other screen (server dialogs, anvil rename, confirm,
             death, disconnect, books) as plain text, read-effects for sounds and particles, and screenshot only when the visual
             result matters. move-to / press-keys walk with the movement keys (no path-finding; teleport with run-command tp for
             long distances). Reach and line of sight are those of a real player. format: "tagged" shows colors as tags.
@@ -82,6 +83,7 @@ public final class AdvancedDummyClient {
         new ConnectionTools().register(protocol);
         new ChatTools(log).register(protocol);
         new WindowTools(log).register(protocol);
+        new CraftTools(log).register(protocol);
         new BlockTools(log).register(protocol);
         new HudTools().register(protocol);
         new ItemTools(log).register(protocol);
