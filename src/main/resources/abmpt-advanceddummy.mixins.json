@@ -29,7 +29,8 @@
     "SliderAccessor",
     "ItemDisplayWidgetAccessor",
     "DeathScreenAccessor",
-    "BookViewScreenAccessor"
+    "BookViewScreenAccessor",
+    "TitleCaptureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

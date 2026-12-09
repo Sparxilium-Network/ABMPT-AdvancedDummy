@@ -32,7 +32,7 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 ```json
 {
   "mcpServers": {
-    "abmpt-advanced": {
+    "abmpt-advanced-dummy": {
       "type": "http",
       "url": "http://127.0.0.1:3410/mcp",
       "headers": { "Authorization": "Bearer ${ABMPT_ADVANCEDDUMMY_TOKEN}" }

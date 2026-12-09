@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.sparxilium.abmpt.advanceddummy.game;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,9 +11,13 @@ import java.util.List;
 
 /**
  * 把客戶端收到的訊息寫進 {@link MessageLog}：玩家聊天、系統訊息、action bar、title／subtitle，
- * 以及自己的事件（進入伺服器、斷線、死亡、重生）。
+ * 以及自己的事件（進入伺服器、斷線、死亡、重生）。訊息與 tick 由載入器的進入點轉進來，title／subtitle 由
+ * {@code TitleCaptureMixin} 轉進來。
  */
 public final class ChatCapture {
+    /** 目前使用的實例（給 mixin 用；MCP 沒有啟動時為 null）。 */
+    public static volatile ChatCapture instance;
+
     private final MessageLog log;
     private boolean wasInWorld;
     private boolean wasDead;
@@ -25,14 +27,22 @@ public final class ChatCapture {
         this.log = log;
     }
 
-    public void register() {
-        ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, receptionTime) ->
-                add("chat", message, sender != null ? sender.name() : null));
-        ClientReceiveMessageEvents.GAME.register((message, overlay) ->
-                add(overlay ? "actionbar" : "system", message, null));
-        ClientReceiveMessageEvents.TITLE.register(title -> add("title", title, null));
-        ClientReceiveMessageEvents.SUBTITLE.register(subtitle -> add("subtitle", subtitle, null));
-        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+    /** 玩家聊天；sender 是送出者的名稱（不知道時為 null）。 */
+    public void chat(Component message, String sender) {
+        add("chat", message, sender);
+    }
+
+    /** 系統訊息；overlay 為 true 時是 action bar。 */
+    public void system(Component message, boolean overlay) {
+        add(overlay ? "actionbar" : "system", message, null);
+    }
+
+    public void title(Component title) {
+        add("title", title, null);
+    }
+
+    public void subtitle(Component subtitle) {
+        add("subtitle", subtitle, null);
     }
 
     private void add(String type, Component c, String sender) {
@@ -46,7 +56,8 @@ public final class ChatCapture {
         log.add("event", text, null, null, null);
     }
 
-    private void tick(Minecraft mc) {
+    /** 每個 client tick 結束時呼叫。 */
+    public void tick(Minecraft mc) {
         boolean inWorld = mc.player != null && mc.level != null;
         if (inWorld && !wasInWorld) {
             var server = mc.getCurrentServer();

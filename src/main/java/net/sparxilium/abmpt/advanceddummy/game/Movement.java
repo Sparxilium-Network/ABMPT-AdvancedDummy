@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.sparxilium.abmpt.advanceddummy.game;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -31,10 +30,6 @@ public final class Movement {
     private CompletableFuture<String> done;
 
     private Movement() {}
-
-    public void init() {
-        ClientTickEvents.START_CLIENT_TICK.register(this::tick);
-    }
 
     /** 按住按鍵 ticks 個 tick，完成時回傳 "done"。 */
     public CompletableFuture<String> hold(Set<Key> keys, long ticks) {
@@ -68,7 +63,8 @@ public final class Movement {
         done = null;
     }
 
-    private void tick(Minecraft mc) {
+    /** 每個 client tick 開始時呼叫。 */
+    public void tick(Minecraft mc) {
         tick++;
         if (held.isEmpty() && goal == null) return;
         if (mc.player == null || mc.level == null) {

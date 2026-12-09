@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.sparxilium.abmpt.advanceddummy.privacy;
 
-import net.fabricmc.loader.api.FabricLoader;
+import net.sparxilium.abmpt.advanceddummy.platform.Platform;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -45,7 +45,7 @@ public final class PrivacyConfig {
             + "profile key requests to Mojang. Restart the game after changing.";
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("abmpt-advanceddummy").resolve("privacy.properties");
+        return Platform.configDir().resolve("abmpt-advanceddummy").resolve("privacy.properties");
     }
 
     private static boolean load() {

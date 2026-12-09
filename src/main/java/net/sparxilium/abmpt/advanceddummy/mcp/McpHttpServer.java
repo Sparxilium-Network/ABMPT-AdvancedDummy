@@ -83,7 +83,15 @@ public final class McpHttpServer {
                                 .addLast(new Handler());
                     }
                 });
-        channel = b.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), port)).sync().channel();
+        // 明確綁定 IPv4 127.0.0.1：getLoopbackAddress() 在偏好 IPv6 的 JVM（例如部分啟動器）會回傳 ::1，
+        // 導致連 127.0.0.1 的用戶端被拒絕。
+        InetAddress loopback;
+        try {
+            loopback = InetAddress.getByAddress("127.0.0.1", new byte[] {127, 0, 0, 1});
+        } catch (java.net.UnknownHostException e) {
+            throw new IllegalStateException(e); // 位址長度固定為 4，不會發生
+        }
+        channel = b.bind(new InetSocketAddress(loopback, port)).sync().channel();
     }
 
     public void stop() {

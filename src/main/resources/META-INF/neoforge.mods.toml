@@ -1,0 +1,36 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "AGPL-3.0-or-later"
+
+[[mods]]
+# NeoForge 的 modId 不能有連字號；資源（assets/abmpt-advanceddummy）與 config 目錄沿用原本的名稱
+modId = "abmpt_advanceddummy"
+namespace = "abmpt-advanceddummy"
+version = "${project.version}"
+displayName = "ABMPT-AdvancedDummy"
+description = "Lets AI agents drive the real Minecraft client over MCP (Model Context Protocol) for plugin acceptance tests."
+authors = "Sparxilium Network"
+logoFile = "assets/abmpt-advanceddummy/icon.png"
+
+[[mixins]]
+config = "abmpt-advanceddummy.mixins.json"
+
+[[mixins]]
+config = "abmpt-advanceddummy-privacy.mixins.json"
+
+[[mixins]]
+config = "abmpt-advanceddummy-chat.mixins.json"
+
+[[dependencies.abmpt_advanceddummy]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3.0,26.4)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.abmpt_advanceddummy]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft.version},26.4)"
+ordering = "NONE"
+side = "CLIENT"

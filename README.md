@@ -32,7 +32,7 @@ The easiest way: in the game, open Options → ABMPT-AdvancedDummy… and click 
 ```json
 {
   "mcpServers": {
-    "abmpt-advanced": {
+    "abmpt-advanced-dummy": {
       "type": "http",
       "url": "http://127.0.0.1:3410/mcp",
       "headers": { "Authorization": "Bearer ${ABMPT_ADVANCEDDUMMY_TOKEN}" }

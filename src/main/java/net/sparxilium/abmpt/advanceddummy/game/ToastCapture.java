@@ -28,7 +28,6 @@ public final class ToastCapture {
 
     public static void init(MessageLog messageLog) {
         log = messageLog;
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> flushRecipes());
     }
 
     /** 由 RecipeToast 的 mixin 呼叫：每個解鎖的配方一次。 */
@@ -36,7 +35,8 @@ public final class ToastCapture {
         pendingRecipes.add(Texts.plain(unlocked.getHoverName()) + " (" + Items.id(unlocked) + ")");
     }
 
-    private static void flushRecipes() {
+    /** 每個 client tick 結束時呼叫。 */
+    public static void flushRecipes() {
         MessageLog l = log;
         if (pendingRecipes.isEmpty() || l == null) return;
         l.add("event", "toast [recipe] New recipes unlocked: " + String.join(", ", pendingRecipes), null, null, null);

@@ -82,6 +82,7 @@ public final class McpProtocol {
         r.add("capabilities", caps);
         JsonObject info = new JsonObject();
         info.addProperty("name", serverName);
+        info.addProperty("title", "ABMPT Advanced Dummy"); // 給用戶端顯示的名稱
         info.addProperty("version", serverVersion);
         r.add("serverInfo", info);
         if (instructions != null) r.addProperty("instructions", instructions);

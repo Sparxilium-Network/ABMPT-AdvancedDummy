@@ -146,7 +146,7 @@ public final class SettingsScreen extends Screen {
     /** 複製到剪貼簿的 MCP 用戶端設定（貼進 .mcp.json 的 mcpServers）。 */
     static String mcpJson(int port, String token) {
         return """
-                "abmpt-advanced": {
+                "abmpt-advanced-dummy": {
                   "type": "http",
                   "url": "http://127.0.0.1:%d/mcp",
                   "headers": { "Authorization": "Bearer %s" }

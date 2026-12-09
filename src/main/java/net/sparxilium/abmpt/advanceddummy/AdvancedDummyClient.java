@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package net.sparxilium.abmpt.advanceddummy;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.sparxilium.abmpt.advanceddummy.game.ChatCapture;
 import net.sparxilium.abmpt.advanceddummy.game.MessageLog;
 import net.sparxilium.abmpt.advanceddummy.game.ToastCapture;
@@ -24,8 +21,10 @@ import net.sparxilium.abmpt.advanceddummy.tools.WindowTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
+
 /** 模組進入點：讀取設定、開始擷取訊息、啟動只綁定 127.0.0.1 的 MCP 服務。 */
-public final class AdvancedDummyClient implements ClientModInitializer {
+public final class AdvancedDummyClient {
     public static final String MOD_ID = "abmpt-advanceddummy";
     /** 模組版本（設定畫面顯示用）。 */
     public static volatile String version = "unknown";
@@ -43,13 +42,21 @@ public final class AdvancedDummyClient implements ClientModInitializer {
             long distances). Reach and line of sight are those of a real player. format: "tagged" shows colors as tags.
             Regular expressions are Java syntax and match plain text.""";
 
-    @Override
-    public void onInitializeClient() {
-        version = FabricLoader.getInstance().getModContainer(MOD_ID)
-                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
+    /** 訊息擷取（載入器把聊天、tick 事件轉給它）；設定載入失敗時為 null。 */
+    public static volatile ChatCapture chat;
+
+    private AdvancedDummyClient() {
+    }
+
+    /**
+     * 由載入器的進入點呼叫：讀設定、註冊工具、啟動 MCP。事件（tick、聊天、關閉遊戲）由進入點轉給
+     * {@link #chat}、{@code Movement}、{@code ToastCapture} 與 {@link McpService}。
+     */
+    public static void init(Path configDir, String modVersion) {
+        version = modVersion;
         DummyConfig config;
         try {
-            config = DummyConfig.load(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID));
+            config = DummyConfig.load(configDir.resolve(MOD_ID));
         } catch (Exception e) {
             LOG.error("Failed to load configuration; MCP server not started", e);
             return;
@@ -57,9 +64,9 @@ public final class AdvancedDummyClient implements ClientModInitializer {
 
         BackgroundMode.set(config.backgroundMode());
         MessageLog log = new MessageLog(500);
-        new ChatCapture(log).register();
+        chat = new ChatCapture(log);
+        ChatCapture.instance = chat;
         ToastCapture.init(log);
-        net.sparxilium.abmpt.advanceddummy.game.Movement.INSTANCE.init();
 
         McpProtocol protocol = new McpProtocol("ABMPT-AdvancedDummy", version, INSTRUCTIONS, LOG::warn);
         new StatusTools(log).register(protocol);
@@ -76,8 +83,6 @@ public final class AdvancedDummyClient implements ClientModInitializer {
         new MoveTools(log).register(protocol);
         new ScreenshotTool().register(protocol);
 
-        McpService mcp = McpService.init(protocol, FabricLoader.getInstance().getConfigDir().resolve(MOD_ID), config, LOG);
-        mcp.start();
-        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> mcp.stop());
+        McpService.init(protocol, configDir.resolve(MOD_ID), config, LOG).start();
     }
 }
