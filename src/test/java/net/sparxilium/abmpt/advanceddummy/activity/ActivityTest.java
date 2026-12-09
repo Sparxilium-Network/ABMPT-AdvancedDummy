@@ -35,17 +35,23 @@ class ActivityTest {
     }
 
     @Test
-    void keepsLastFiveEntriesAndLocks() {
-        assertFalse(Activity.locked());
+    void keepsLastFiveEntries() {
         for (int i = 0; i < 7; i++) Activity.onToolCall("look", JsonParser.parseString("{\"yaw\":" + i + "}").getAsJsonObject());
         List<Activity.Entry> r = Activity.recent();
         assertEquals(5, r.size());
         assertEquals("look yaw=6", r.get(4).text());
-        assertTrue(Activity.locked());
-        Activity.release();
-        assertFalse(Activity.locked());
+    }
+
+    @Test
+    void manualModeLocksOnlyAfterToggleKey() {
+        // 預設是手動：MCP 動作不會自己鎖定
         Activity.onToolCall("look", JsonParser.parseString("{}").getAsJsonObject());
+        assertFalse(Activity.locked());
+        assertTrue(Activity.toggleKey());
         assertTrue(Activity.locked());
+        assertTrue(Activity.inMcpMode());
+        assertTrue(Activity.toggleKey());
+        assertFalse(Activity.locked());
     }
 
     @Test

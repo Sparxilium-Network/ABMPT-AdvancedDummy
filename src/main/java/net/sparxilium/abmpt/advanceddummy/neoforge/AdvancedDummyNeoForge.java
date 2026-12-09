@@ -5,10 +5,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -17,6 +19,7 @@ import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.McpService;
 import net.sparxilium.abmpt.advanceddummy.activity.ActivityHud;
+import net.sparxilium.abmpt.advanceddummy.activity.McpModeKey;
 import net.sparxilium.abmpt.advanceddummy.game.ChatCapture;
 import net.sparxilium.abmpt.advanceddummy.game.Movement;
 import net.sparxilium.abmpt.advanceddummy.game.ToastCapture;
@@ -32,11 +35,17 @@ public final class AdvancedDummyNeoForge {
     /** NeoForge 的 modId 不能有連字號（資源命名空間在 neoforge.mods.toml 以 namespace 沿用 abmpt-advanceddummy）。 */
     public static final String MOD_ID = "abmpt_advanceddummy";
 
-    public AdvancedDummyNeoForge(ModContainer container) {
+    public AdvancedDummyNeoForge(IEventBus modBus, ModContainer container) {
         PrivacyClient.init();
         AdvancedDummyClient.init(Platform.configDir(), container.getModInfo().getVersion().toString());
         // 模組清單的「設定」按鈕也開同一個設定畫面
         container.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) (mod, parent) -> new SettingsScreen(parent));
+
+        // 切換 MCP 模式的按鍵（「控制」設定裡可以改）
+        modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
+            e.registerCategory(McpModeKey.CATEGORY);
+            e.register(McpModeKey.KEY);
+        });
 
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ClientTickEvent.Pre.class, e -> Movement.INSTANCE.tick(Minecraft.getInstance()));

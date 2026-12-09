@@ -12,7 +12,7 @@ import java.util.Properties;
 
 /**
  * AI 動作提示的設定：{@code config/abmpt-advanceddummy/activity.properties}。
- * 右上角動作紀錄、在聊天欄說明正在做什麼、MCP 操作時鎖定使用者輸入。設定畫面按「套用」時當場生效。
+ * 右上角動作紀錄、在聊天欄說明正在做什麼、鎖定使用者輸入（MCP 模式）。設定畫面按「套用」時當場生效。
  */
 public final class ActivityConfig {
     /** 右上角動作紀錄。 */
@@ -24,12 +24,18 @@ public final class ActivityConfig {
     /** 哪些工具要在聊天欄說明：只有會改變狀態的動作，或全部（包含讀取）。 */
     public enum ChatScope { ACTIONS, ALL }
 
-    public record Values(Hud hud, ChatTarget chatTarget, ChatScope chatScope, boolean inputLock) {
-        public static final Values DEFAULT = new Values(Hud.FADE, ChatTarget.OFF, ChatScope.ACTIONS, true);
+    /**
+     * 鎖定使用者輸入：關閉；手動（按切換鍵進入／退出 MCP 模式）；自動（手動之外，MCP 每次動作後 15 秒也鎖定，
+     * 按切換鍵解除到下一次動作）。
+     */
+    public enum LockMode { OFF, MANUAL, AUTO }
+
+    public record Values(Hud hud, ChatTarget chatTarget, ChatScope chatScope, LockMode lockMode) {
+        public static final Values DEFAULT = new Values(Hud.FADE, ChatTarget.OFF, ChatScope.ACTIONS, LockMode.MANUAL);
     }
 
     private static final String COMMENT = "ABMPT-AdvancedDummy: AI activity HUD (FADE, PINNED, OFF), chat announcements "
-            + "(chatTarget OFF, LOCAL, SERVER; chatScope ACTIONS, ALL) and input lock while MCP is active.";
+            + "(chatTarget OFF, LOCAL, SERVER; chatScope ACTIONS, ALL) and input lock (lockMode OFF, MANUAL, AUTO).";
 
     private static volatile Values current = Values.DEFAULT;
     private static Path file;
@@ -58,7 +64,7 @@ public final class ActivityConfig {
                 parse(Hud.class, props.getProperty("hud"), d.hud()),
                 parse(ChatTarget.class, props.getProperty("chatTarget"), d.chatTarget()),
                 parse(ChatScope.class, props.getProperty("chatScope"), d.chatScope()),
-                !"false".equalsIgnoreCase(props.getProperty("inputLock", "true").trim()));
+                lockMode(props, d.lockMode()));
         if (!Files.exists(file)) {
             try {
                 save(current);
@@ -75,11 +81,19 @@ public final class ActivityConfig {
         props.setProperty("hud", v.hud().name());
         props.setProperty("chatTarget", v.chatTarget().name());
         props.setProperty("chatScope", v.chatScope().name());
-        props.setProperty("inputLock", Boolean.toString(v.inputLock()));
+        props.setProperty("lockMode", v.lockMode().name());
         try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             props.store(w, COMMENT);
         }
         current = v;
+    }
+
+    /** lockMode；舊版的 inputLock=true／false 對應 AUTO／OFF。 */
+    private static LockMode lockMode(Properties props, LockMode fallback) {
+        if (props.getProperty("lockMode") != null) return parse(LockMode.class, props.getProperty("lockMode"), fallback);
+        String old = props.getProperty("inputLock");
+        if (old == null) return fallback;
+        return "false".equalsIgnoreCase(old.trim()) ? LockMode.OFF : LockMode.AUTO;
     }
 
     private static <E extends Enum<E>> E parse(Class<E> type, String value, E fallback) {

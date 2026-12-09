@@ -46,6 +46,7 @@ public final class Activity {
     private static volatile long lastCallNanos;
     private static volatile boolean everCalled;
     private static volatile boolean released;
+    private static volatile boolean mcpMode;
     private static volatile Announcer announcer;
     private static String lastAnnounced = "";
     private static long lastAnnouncedMs;
@@ -90,22 +91,46 @@ public final class Activity {
         return new ArrayList<>(entries);
     }
 
-    /** 是否正在鎖定使用者輸入：設定開啟、最近 15 秒內有 MCP 呼叫、使用者還沒按 Alt 解除。 */
+    /** 是否正在鎖定使用者輸入：在 MCP 模式中，或（自動模式）最近 15 秒內有 MCP 呼叫且使用者還沒解除。 */
     public static boolean locked() {
-        if (!ActivityConfig.get().inputLock() || !everCalled || released) return false;
+        ActivityConfig.LockMode mode = ActivityConfig.get().lockMode();
+        if (mode == ActivityConfig.LockMode.OFF) return false;
+        return mcpMode || (mode == ActivityConfig.LockMode.AUTO && autoLocked());
+    }
+
+    /** 是否在手動進入的 MCP 模式中（鎖定設定關閉時一律不是）。 */
+    public static boolean inMcpMode() {
+        return mcpMode && ActivityConfig.get().lockMode() != ActivityConfig.LockMode.OFF;
+    }
+
+    private static boolean autoLocked() {
+        if (!everCalled || released) return false;
         return System.nanoTime() - lastCallNanos < TimeUnit.MILLISECONDS.toNanos(LOCK_MS);
     }
 
-    /** 剩幾秒自動解除（沒有鎖定時是 0）。 */
-    public static int lockSecondsLeft() {
-        if (!locked()) return 0;
-        long left = TimeUnit.MILLISECONDS.toNanos(LOCK_MS) - (System.nanoTime() - lastCallNanos);
-        return (int) Math.max(1, (left + 999_999_999L) / 1_000_000_000L);
+    /**
+     * 使用者按切換鍵：在 MCP 模式中就退出；自動鎖定中就解除到下一次 MCP 呼叫；否則進入 MCP 模式。
+     * 鎖定設定關閉時不做任何事並回傳 false（按鍵照常交給遊戲）。
+     */
+    public static boolean toggleKey() {
+        ActivityConfig.LockMode mode = ActivityConfig.get().lockMode();
+        if (mode == ActivityConfig.LockMode.OFF) return false;
+        if (mcpMode) {
+            mcpMode = false;
+            released = true;
+        } else if (mode == ActivityConfig.LockMode.AUTO && autoLocked()) {
+            released = true;
+        } else {
+            mcpMode = true;
+        }
+        return true;
     }
 
-    /** 使用者按 Alt：解除鎖定，直到下一次 MCP 呼叫。 */
-    public static void release() {
-        released = true;
+    /** 自動鎖定剩幾秒解除（MCP 模式或沒有自動鎖定時是 0）。 */
+    public static int lockSecondsLeft() {
+        if (mcpMode || ActivityConfig.get().lockMode() != ActivityConfig.LockMode.AUTO || !autoLocked()) return 0;
+        long left = TimeUnit.MILLISECONDS.toNanos(LOCK_MS) - (System.nanoTime() - lastCallNanos);
+        return (int) Math.max(1, (left + 999_999_999L) / 1_000_000_000L);
     }
 
     /** 工具名稱加上重點參數，例如 {@code click-window slot=3}。值與整行都會截斷。 */
@@ -159,6 +184,7 @@ public final class Activity {
         entries.clear();
         everCalled = false;
         released = false;
+        mcpMode = false;
         lastAnnounced = "";
         lastAnnouncedMs = 0;
         lastServerMs = 0;

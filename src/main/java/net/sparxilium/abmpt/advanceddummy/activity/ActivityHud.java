@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * 右上角的 AI 動作紀錄：最近 5 筆工具呼叫（10 秒後淡出，或常駐），鎖定輸入時在最上面顯示提示。
+ * 右上角的 AI 動作紀錄：最近 5 筆工具呼叫（10 秒後淡出，或常駐）；在 MCP 模式或自動鎖定時在最上面常駐提示。
  * 在遊戲畫面與其他畫面上都會畫（由載入器的繪製事件呼叫）。
  */
 public final class ActivityHud {
@@ -29,8 +29,11 @@ public final class ActivityHud {
         int right = g.guiWidth() - MARGIN;
         int y = MARGIN;
 
-        if (Activity.locked()) {
-            Component lock = Component.translatable("abmpt-advanceddummy.activity.locked", Activity.lockSecondsLeft());
+        if (Activity.inMcpMode()) {
+            Component lock = Component.translatable("abmpt-advanceddummy.activity.mcpMode", McpModeKey.keyName());
+            y = line(g, font, lock.getString(), right, y, WARN, 0xFF);
+        } else if (Activity.locked()) {
+            Component lock = Component.translatable("abmpt-advanceddummy.activity.locked", McpModeKey.keyName(), Activity.lockSecondsLeft());
             y = line(g, font, lock.getString(), right, y, WARN, 0xFF);
         }
 

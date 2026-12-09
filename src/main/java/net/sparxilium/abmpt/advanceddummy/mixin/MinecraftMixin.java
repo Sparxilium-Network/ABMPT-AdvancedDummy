@@ -19,6 +19,6 @@ abstract class MinecraftMixin {
 
     @Inject(method = "pauseIfInactive", at = @At("HEAD"), cancellable = true)
     private void advanceddummy$noPauseWhenInactive(CallbackInfo ci) {
-        if (BackgroundMode.enabled()) ci.cancel();
+        if (BackgroundMode.pauseBlocked()) ci.cancel();
     }
 }

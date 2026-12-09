@@ -13,7 +13,7 @@
 
 - 支援版本：Minecraft **26.3**、NeoForge 26.3.0 以上（26.3.x）。伺服器版本不同時由伺服器端的 ViaVersion 處理。舊的 Fabric 版保留在 `legacy/fabric` 分支，不再維護。
 - 聊天不簽章（內建，取代 No Chat Reports）：完全不取聊天簽章金鑰，聊天與指令都不帶簽章送出；隱藏聊天訊息旁的「不安全」「已修改」標記與「無法驗證聊天訊息」提示。強制安全聊天的伺服器（正版模式且 `enforce-secure-profile=true`）可能會拒絕這個客戶端的聊天。
-- 預設以背景模式執行：視窗失焦或最小化時不會跳出暫停畫面、不會鎖住滑鼠、沒有聲音，也不顯示右上角提示（成就、教學、配方、系統提示；內容仍記進訊息紀錄）。
+- 預設以背景模式執行：視窗失焦或最小化時不會跳出暫停畫面、不會自動鎖住滑鼠（你自己點擊遊戲或按鍵時照常鎖定）、沒有聲音，也不顯示右上角提示（成就、教學、配方、系統提示；內容仍記進訊息紀錄）。每一項都能在設定裡分別開關，靜音也可以選只在失焦時。
 - 啟動時略過無障礙引導畫面，直接到標題畫面；按「多人遊戲」時略過「第三方線上遊戲」警告，直接到伺服器列表（都不改 `options.txt`）。
 - 帳號由你的啟動器處理，模組不接觸任何帳號憑證。
 
@@ -54,7 +54,16 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 |---|---|---|
 | `mcpEnabled` | `false` | 是否啟動 MCP 服務 |
 | `port` | `3410` | MCP 埠號（只綁定 127.0.0.1） |
-| `backgroundMode` | `true` | 失焦／最小化時不暫停、不鎖滑鼠、靜音 |
+| `backgroundMode` | `true` | 背景模式總開關；各項在 `background.properties` |
+
+`background.properties`（只在 `backgroundMode` 開啟時生效）：
+
+| 設定 | 預設 | 說明 |
+|---|---|---|
+| `noPause` | `true` | 失焦或最小化時不跳出暫停畫面 |
+| `sound` | `ALWAYS` | 靜音：`ALWAYS` 一律、`UNFOCUSED` 只在失焦時（切回遊戲就有聲音）、`OFF` 不靜音。不改遊戲的音量設定；伺服器播放的音效仍會被 `read-effects` 記錄 |
+| `hideToasts` | `true` | 不顯示右上角提示（仍記進訊息紀錄） |
+| `noAutoGrab` | `true` | 連上伺服器或關閉畫面時不自動鎖定滑鼠；你自己點擊或按鍵時照常鎖定 |
 
 ### AI 動作
 
@@ -65,7 +74,7 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 | `hud` | `FADE` | 右上角動作紀錄：最近 5 次工具呼叫（工具名稱與重點參數，不顯示連線位址）。`FADE` 每行 10 秒後淡出，`PINNED` 常駐，`OFF` 不顯示 |
 | `chatTarget` | `OFF` | 在聊天欄以 `[AI] …` 說明每個動作。`LOCAL` 只顯示在自己的聊天欄；`SERVER` 真的送出聊天訊息（其他玩家看得到，也會出現在 `read-chat` 的結果；每秒最多一則，3 秒內不重複；`send-chat` 本身不說明） |
 | `chatScope` | `ACTIONS` | `ACTIONS` 不說明讀取類工具（`read-chat`、`get-screen`、`bot-status` 等）；`ALL` 全部說明 |
-| `inputLock` | `true` | 每次 MCP 工具呼叫後 15 秒內，忽略你的鍵盤、滑鼠點擊、滾輪與滑鼠移動，避免誤觸干擾測試；右上角會顯示剩餘秒數。按 **Alt** 解除，直到下一次 MCP 呼叫。放開按鍵與按鈕一律放行，不會卡鍵 |
+| `lockMode` | `MANUAL` | 鎖定你的鍵盤、滑鼠點擊、滾輪與滑鼠移動，避免誤觸干擾測試。`MANUAL`：按 **MCP 模式**鍵（預設**右 Alt**，可在「控制」的 ABMPT-AdvancedDummy 分類修改）立刻進入 MCP 模式，再按一次退出，右上角常駐提示。`AUTO`：同 `MANUAL`，另外在每次 MCP 工具呼叫後鎖定 15 秒，按同一個鍵解除到下一次呼叫。`OFF`：不鎖定。不管哪一種，AI 都能使用工具。放開按鍵與按鈕一律放行，不會卡鍵。（舊版的 `inputLock=true／false` 視為 `AUTO`／`OFF`。） |
 
 ### 減少對外連線
 

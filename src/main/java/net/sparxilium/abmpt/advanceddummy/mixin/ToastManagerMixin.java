@@ -16,6 +16,6 @@ abstract class ToastManagerMixin {
     @Inject(method = "addToast", at = @At("HEAD"), cancellable = true)
     private void advanceddummy$captureToast(Toast toast, CallbackInfo ci) {
         ToastCapture.record(toast);
-        if (BackgroundMode.enabled()) ci.cancel();
+        if (BackgroundMode.toastsHidden()) ci.cancel();
     }
 }

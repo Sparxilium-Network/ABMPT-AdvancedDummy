@@ -13,6 +13,7 @@ import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.BackgroundMode;
 import net.sparxilium.abmpt.advanceddummy.McpService;
 import net.sparxilium.abmpt.advanceddummy.activity.ActivityConfig;
+import net.sparxilium.abmpt.advanceddummy.activity.McpModeKey;
 import net.sparxilium.abmpt.advanceddummy.privacy.PrivacyConfig;
 import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Category;
 import net.sparxilium.abmpt.advanceddummy.ui.FlatWidgets.Flat;
@@ -42,11 +43,12 @@ public final class SettingsScreen extends Screen {
     private boolean mcpEnabled;
     private String port;
     private boolean background;
+    private BackgroundMode.Options bg;
     private boolean blockMojang;
     private ActivityConfig.Hud hud;
     private ActivityConfig.ChatTarget chatTarget;
     private ActivityConfig.ChatScope chatScope;
-    private boolean inputLock;
+    private ActivityConfig.LockMode lockMode;
     private Component message = Component.empty();
     private int messageColor = FlatWidgets.ON;
 
@@ -62,12 +64,13 @@ public final class SettingsScreen extends Screen {
         mcpEnabled = mcp == null || mcp.enabled();
         port = Integer.toString(mcp == null ? 3410 : mcp.port());
         background = BackgroundMode.enabled();
+        bg = BackgroundMode.options();
         blockMojang = PrivacyConfig.saved();
         ActivityConfig.Values a = ActivityConfig.get();
         hud = a.hud();
         chatTarget = a.chatTarget();
         chatScope = a.chatScope();
-        inputLock = a.inputLock();
+        lockMode = a.lockMode();
     }
 
     @Override
@@ -135,8 +138,12 @@ public final class SettingsScreen extends Screen {
                     .setTooltip(Tooltip.create(Component.translatable(KEY + "activity.scope.tooltip")));
             y += ROW;
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "activity.lock"),
-                    () -> onOff(inputLock), () -> inputLock ? FlatWidgets.ON : FlatWidgets.OFF, () -> inputLock = !inputLock))
-                    .setTooltip(Tooltip.create(Component.translatable(KEY + "activity.lock.tooltip")));
+                    () -> Component.translatable(KEY + "activity.lock." + lower(lockMode)),
+                    () -> lockMode == ActivityConfig.LockMode.OFF ? FlatWidgets.OFF : FlatWidgets.ON, () -> lockMode = next(lockMode)))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "activity.lock.tooltip", McpModeKey.keyName())));
+            y += ROW;
+            addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
+                    () -> Component.translatable(KEY + "activity.key", McpModeKey.keyName()), () -> FlatWidgets.DIM, false));
             y += ROW;
         } else {
             y = section(y, "client");
@@ -144,6 +151,16 @@ public final class SettingsScreen extends Screen {
                     () -> onOff(background), () -> background ? FlatWidgets.ON : FlatWidgets.OFF, () -> background = !background))
                     .setTooltip(Tooltip.create(Component.translatable(KEY + "background.tooltip")));
             y += ROW;
+            // 背景模式的各項（總開關關閉時變暗、不生效）
+            y = subRow(y, "background.noPause", () -> onOff(bg.noPause()), bg.noPause(),
+                    () -> bg = new BackgroundMode.Options(!bg.noPause(), bg.sound(), bg.hideToasts(), bg.noAutoGrab()));
+            y = subRow(y, "background.sound", () -> Component.translatable(KEY + "background.sound." + lower(bg.sound())),
+                    bg.sound() != BackgroundMode.Sound.OFF,
+                    () -> bg = new BackgroundMode.Options(bg.noPause(), next(bg.sound()), bg.hideToasts(), bg.noAutoGrab()));
+            y = subRow(y, "background.hideToasts", () -> onOff(bg.hideToasts()), bg.hideToasts(),
+                    () -> bg = new BackgroundMode.Options(bg.noPause(), bg.sound(), !bg.hideToasts(), bg.noAutoGrab()));
+            y = subRow(y, "background.noAutoGrab", () -> onOff(bg.noAutoGrab()), bg.noAutoGrab(),
+                    () -> bg = new BackgroundMode.Options(bg.noPause(), bg.sound(), bg.hideToasts(), !bg.noAutoGrab()));
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "privacy"),
                     () -> onOff(blockMojang), () -> blockMojang ? FlatWidgets.ON : FlatWidgets.OFF, () -> blockMojang = !blockMojang))
                     .setTooltip(Tooltip.create(Component.translatable(KEY + "privacy.tooltip")));
@@ -168,6 +185,14 @@ public final class SettingsScreen extends Screen {
         return y + 18;
     }
 
+    /** 背景模式底下縮排的一列；值的顏色依開關，總開關關閉時變暗。 */
+    private int subRow(int y, String key, Supplier<Component> value, boolean ignored, Runnable toggle) {
+        Row row = addRenderableWidget(new Row(contentX, y, contentWidth, Component.literal("  ").append(Component.translatable(KEY + key)),
+                value, () -> !background ? FlatWidgets.DIM : FlatWidgets.TEXT, toggle));
+        row.setTooltip(Tooltip.create(Component.translatable(KEY + key + ".tooltip")));
+        return y + ROW;
+    }
+
     private static String lower(Enum<?> e) {
         return e.name().toLowerCase(java.util.Locale.ROOT);
     }
@@ -178,7 +203,7 @@ public final class SettingsScreen extends Screen {
     }
 
     private ActivityConfig.Values activity() {
-        return new ActivityConfig.Values(hud, chatTarget, chatScope, inputLock);
+        return new ActivityConfig.Values(hud, chatTarget, chatScope, lockMode);
     }
 
     private static Component onOff(boolean on) {
@@ -217,6 +242,7 @@ public final class SettingsScreen extends Screen {
     /** 有沒有還沒套用的變更。 */
     private boolean dirty() {
         if (background != BackgroundMode.enabled() || blockMojang != PrivacyConfig.saved()) return true;
+        if (!bg.equals(BackgroundMode.options())) return true;
         if (!activity().equals(ActivityConfig.get())) return true;
         if (mcp == null) return false;
         return mcpEnabled != mcp.enabled() || !port.trim().equals(Integer.toString(mcp.port()));
@@ -238,6 +264,7 @@ public final class SettingsScreen extends Screen {
             if (mcp != null) mcp.apply(mcpEnabled, p, background);
             else BackgroundMode.set(background);
             if (blockMojang != PrivacyConfig.saved()) PrivacyConfig.save(blockMojang);
+            if (!bg.equals(BackgroundMode.options())) BackgroundMode.save(bg);
             if (!activity().equals(ActivityConfig.get())) ActivityConfig.save(activity());
         } catch (IOException e) {
             message = Component.translatable(KEY + "saveFailed", e.getMessage());

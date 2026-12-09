@@ -13,7 +13,7 @@ Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (
 
 - Supported: Minecraft **26.3**, NeoForge 26.3.0 or later (26.3.x). Other server versions are handled by ViaVersion on the server. The older Fabric version is kept on the `legacy/fabric` branch and is no longer maintained.
 - Unsigned chat (built in, replaces No Chat Reports): the chat-signing key is never fetched, so chat messages and commands are sent unsigned, and the "Not Secure" / "Modified" chat markers and the "chat messages can't be verified" toast are hidden. Servers that enforce secure chat (`enforce-secure-profile=true` in online mode) may refuse chat from this client.
-- Runs in background mode by default: when the window is unfocused or minimized there is no pause menu, the mouse is never grabbed, there is no sound and no toasts (advancements, tutorials, recipes and system toasts are still recorded in the message log).
+- Runs in background mode by default: no pause menu when the window is unfocused or minimized, no automatic mouse grab (clicking the game or pressing a key yourself still grabs it), no sound and no toasts (advancements, tutorials, recipes and system toasts are still recorded in the message log). Each part can be switched separately in the settings, including muting only while unfocused.
 - Skips the accessibility onboarding screen at startup, and the "Third-Party Online Play" warning when you click Multiplayer (neither changes `options.txt`).
 - Your launcher handles the account; the mod never touches account credentials.
 
@@ -54,7 +54,16 @@ Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 |---|---|---|
 | `mcpEnabled` | `false` | Start the MCP server |
 | `port` | `3410` | MCP port (always bound to 127.0.0.1) |
-| `backgroundMode` | `true` | No pause menu, no mouse grab and no sound when unfocused or minimized |
+| `backgroundMode` | `true` | Master switch for background mode; the parts are in `background.properties` |
+
+`background.properties` (only used while `backgroundMode` is on):
+
+| Setting | Default | Description |
+|---|---|---|
+| `noPause` | `true` | No pause menu when unfocused or minimized |
+| `sound` | `ALWAYS` | Mute: `ALWAYS`, `UNFOCUSED` (sound comes back when you switch to the game) or `OFF`. Your volume options are not changed; server sounds are still recorded for `read-effects` |
+| `hideToasts` | `true` | Hide toasts (still recorded in the message log) |
+| `noAutoGrab` | `true` | Do not grab the mouse when joining a server or closing a screen; your own click or key press still grabs it |
 
 ### AI activity
 
@@ -65,7 +74,7 @@ Stored in `config/abmpt-advanceddummy/activity.properties`:
 | `hud` | `FADE` | Activity log in the top right corner: the last 5 tool calls (tool name and key arguments; connection addresses are never shown). `FADE` hides each line after 10 seconds, `PINNED` keeps them, `OFF` hides the log |
 | `chatTarget` | `OFF` | Describe each action in chat as `[AI] …`. `LOCAL` shows it only in your own chat; `SERVER` really sends it as a chat message (other players see it, it shows up in `read-chat`, rate limited to one message per second and no repeats within 3 seconds; `send-chat` itself is not described) |
 | `chatScope` | `ACTIONS` | `ACTIONS` skips read-only tools (`read-chat`, `get-screen`, `bot-status` and so on); `ALL` describes every call |
-| `inputLock` | `true` | For 15 seconds after each MCP tool call, your keyboard, mouse clicks, scrolling and mouse movement are ignored so you cannot disturb a test by accident. A notice in the top right shows the remaining time. Press **Alt** to unlock until the next MCP call. Releasing keys and buttons always goes through, so nothing gets stuck |
+| `lockMode` | `MANUAL` | Locks your keyboard, mouse clicks, scrolling and mouse movement so you cannot disturb a test by accident. `MANUAL`: press the **MCP mode** key (default **Right Alt**, change it in Controls under ABMPT-AdvancedDummy) to enter MCP mode right away and again to leave; a notice stays in the top right. `AUTO`: as `MANUAL`, plus a 15-second lock after each MCP tool call, which the same key releases until the next call. `OFF`: never lock. The AI can use its tools in any mode. Releasing keys and buttons always goes through, so nothing gets stuck. (The older `inputLock=true/false` is read as `AUTO`/`OFF`.) |
 
 ### Fewer outgoing connections
 

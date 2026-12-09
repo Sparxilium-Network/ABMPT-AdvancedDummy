@@ -69,6 +69,7 @@ public final class AdvancedDummyClient {
         }
 
         BackgroundMode.set(config.backgroundMode());
+        BackgroundMode.load(configDir.resolve(MOD_ID));
         ActivityConfig.load(configDir.resolve(MOD_ID));
         Activity.setAnnouncer(AdvancedDummyClient::announce);
         MessageLog log = new MessageLog(500);
