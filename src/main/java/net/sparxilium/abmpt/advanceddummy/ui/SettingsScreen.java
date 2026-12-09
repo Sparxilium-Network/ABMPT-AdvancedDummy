@@ -30,7 +30,7 @@ public final class SettingsScreen extends Screen {
     private static final int HALF = 150;
 
     private final Screen lastScreen;
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 33, 33);
+    private HeaderAndFooterLayout layout;
     private final McpService mcp = McpService.get();
 
     // 畫面重建（套用、調整視窗大小）時保留尚未存檔的值
@@ -53,6 +53,8 @@ public final class SettingsScreen extends Screen {
 
     @Override
     protected void init() {
+        // 每次重建（套用、切換、調整視窗大小）都用新的 layout，否則舊的元件會留在 layout 裡再被加一次
+        layout = new HeaderAndFooterLayout(this, 33, 33);
         layout.addTitleHeader(title, font);
         LinearLayout col = layout.addToContents(LinearLayout.vertical().spacing(6));
 
@@ -148,7 +150,7 @@ public final class SettingsScreen extends Screen {
 
     @Override
     protected void repositionElements() {
-        layout.arrangeElements();
+        if (layout != null) layout.arrangeElements();
     }
 
     @Override
