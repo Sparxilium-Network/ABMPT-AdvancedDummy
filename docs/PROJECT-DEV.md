@@ -34,7 +34,7 @@ START_CLIENT_TICK ──► Movement（每 tick 重新按住移動鍵、走向�
 | `src/main/java/.../AdvancedDummyClient.java` | 進入點：讀設定、註冊訊息擷取與工具、啟動 MCP |
 | `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties` 與 `token` |
 | `.../BackgroundMode.java` | 背景模式（mixin：`MinecraftMixin`、`MouseHandlerMixin`、`SoundEngineMixin`、`ToastManagerMixin`） |
-| `.../mixin/` | 背景模式與右上角提示擷取、略過無障礙引導（`GuiOnboardingMixin`）、音效粒子擷取（`EffectCaptureMixin`），以及讀取私有欄位用的 `*Accessor`（顯示實體、畫面元件、書、死亡畫面、物品冷卻、HUD 等） |
+| `.../mixin/` | 背景模式與右上角提示擷取、略過無障礙引導（`GuiOnboardingMixin`）與第三方線上遊戲警告（`MultiplayerWarningMixin`）、音效粒子擷取（`EffectCaptureMixin`），以及讀取私有欄位用的 `*Accessor`（顯示實體、畫面元件、書、死亡畫面、物品冷卻、HUD 等） |
 | `.../mcp/` | MCP 協定（`McpProtocol`）、HTTP（`McpHttpServer`）、安全檢查（`HttpGuard`）、參數與 schema 輔助。不依賴 Minecraft（`McpHttpServer` 只依賴 Netty） |
 | `.../game/` | `MessageLog`（純 Java）、`ChatCapture`、`ToastCapture`、`ClientThread`、`Texts`（Component 轉文字／tagged／JSON／按鈕）、`Items`（物品描述與 components SNBT）、`Digging`（挖掘進度，由 `MinecraftMixin` 在 `continueAttack` 每 tick 推進）、`EffectLog`（音效與粒子）、`Movement`（按鍵移動） |
 | `.../privacy/` | 減少對外連線（和 MCP 無關的獨立套件）：自己的進入點 `PrivacyClient`、設定 `privacy.properties`、mixin 設定檔 `abmpt-advanceddummy-privacy.mixins.json`（以 `PrivacyMixinPlugin` 依設定決定是否套用）、取代帳號服務的 `LocalUserApiService` |
