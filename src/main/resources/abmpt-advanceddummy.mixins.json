@@ -32,7 +32,8 @@
     "BookViewScreenAccessor",
     "TitleCaptureMixin",
     "InputLockKeyboardMixin",
-    "InputLockMouseMixin"
+    "InputLockMouseMixin",
+    "InputLockKeySyncMixin"
   ],
   "injectors": {
     "defaultRequire": 1
