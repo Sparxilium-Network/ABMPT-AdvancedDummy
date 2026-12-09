@@ -1,6 +1,6 @@
 # POC 實測
 
-2026-12-09
+2026-12-10 ｜ 基於 commit：57fbbf5
 
 ## 環境
 - Windows 11、Zulu JDK 25.0.4.1、Maven 3.10.0。
@@ -9,7 +9,6 @@
 
 ## 結果
 - `mvn package`：單元測試 11 項通過（McpProtocol 4、HttpGuard 4、MessageLog 3）。
-- 26.4 客戶端（改版本前）也能啟動，MCP、截圖（標題畫面）正常；但 ViaVersion 不支援 26.4，沒有連伺服器。
 - HTTP：無 token 401、錯誤 Host 403、GET 405；initialize 協商版本與 instructions 正常。
 - 工具（26.3 連 Paper 26.2 + Via）：
   - `connect` 進入世界；`bot-status` 回傳座標、維度、遊戲模式、線上玩家等。
@@ -41,6 +40,6 @@
 - 靜音只確認 mixin 套用成功，沒有實際聽輸出。
 - 視窗第一次開啟時仍會取得焦點（作業系統行為，背景模式沒有處理）。
 - 用一般啟動器（官方、Prism）安裝模組的情況、Mojang 內建 Java runtime。
-- 標題、action bar、kick／death 事件、`reconnect`、`disconnect`。
+- 標題、action bar、`reconnect`。（kick 與死亡、重生事件、斷線畫面後來在 `verification/plugin-dev-tools.md` 驗證過。）
 - `fish` 的漁獲常掉在玩家附近但沒撿起（測試平台懸空，漁獲掉到下方），回傳中會列出地上的漁獲。
 - `click-chat` 的 `custom` 點擊事件（需要支援的插件）、插件商店的交易視窗。

@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-09 ｜ 基於 commit：b6f67be
+> 最後修改：2026-12-10 ｜ 基於 commit：57fbbf5
 
 相關文件：[MCP 工具一覽](MCP-TOOLS.md)。新增或修改工具時，要同步更新 MCP-TOOLS.md。
 
@@ -15,6 +15,8 @@ AI 用戶端 ──HTTP POST /mcp（JSON-RPC，127.0.0.1 + Bearer token）──
                                                                           ▼
                                                                    Minecraft 客戶端狀態
 Fabric 訊息事件 ──► ChatCapture ──► MessageLog（環形緩衝、id 游標、waitFor）
+音效／粒子封包 ──► EffectCaptureMixin ──► EffectLog（最多 1000 筆，和訊息分開）
+START_CLIENT_TICK ──► Movement（每 tick 重新按住移動鍵、走向目標）
 ```
 
 - **MCP 自己實作**，不用官方 Java SDK（會帶進約 9.6 MB 的 Jackson、Reactor、Jetty）。只支援 tools；無 session 的 Streamable HTTP：每個 POST 一則 JSON-RPC 訊息，直接回 `application/json`，通知回 202，GET 回 405。
@@ -22,7 +24,8 @@ Fabric 訊息事件 ──► ChatCapture ──► MessageLog（環形緩衝、
 - **安全**：只綁定 `127.0.0.1`；token 以 SHA-256 後固定時間比對；`Host` 必須是本機加本服務埠號、`Origin` 有的話必須是本機（防 DNS rebinding）；body 上限 1 MB。token 不寫進 log。
 - **執行緒**：遊戲狀態只能在 client 主執行緒存取，工具一律透過 `ClientThread.call` 排進去並等待（逾時 10 秒）；等待訊息、`settleMs` 等在 MCP 的虛擬執行緒上進行，不卡住遊戲。
 - **背景模式**：mixin 取消 `Minecraft.pauseIfInactive`（失焦自動暫停）、`MouseHandler.grabMouse`（鎖滑鼠），並讓 `SoundEngine.calculateVolume` 回傳 0。只在記憶體中生效，不改 `options.txt`。
-- 26.x 的 Minecraft 不再混淆，Fabric 的 intermediary 是 `0.0.0`，所以不需要 Loom 做名稱對應，直接以 Mojang 的名稱編譯；mixin 也不需要 refmap。
+- **純文字優先**：畫面以元件為單位讀成文字（`ScreenTools` 走訪 `Screen` 的 renderables／children），按鈕以 Enter 觸發 `onPress`、輸入框以 `setValue` 填寫，和玩家操作走同一條路徑；只有要看外觀時才截圖。
+- 26.x 的 Minecraft 不再混淆，Fabric 的 intermediary 是 `0.0.0`，所以不需要 Loom 做名稱對應，直接以 Mojang 的名稱編譯；mixin 也不需要 refmap。MixinExtras 不在編譯 classpath，mixin 只用 `@Inject`／`@Redirect`／`@Accessor`／`@Invoker`；accessor 方法名稱加 `advanceddummy$` 前綴。
 
 ## 目錄
 
@@ -30,11 +33,12 @@ Fabric 訊息事件 ──► ChatCapture ──► MessageLog（環形緩衝、
 |---|---|
 | `src/main/java/.../AdvancedDummyClient.java` | 進入點：讀設定、註冊訊息擷取與工具、啟動 MCP |
 | `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties` 與 `token` |
-| `.../BackgroundMode.java`、`mixin/` | 背景模式 |
+| `.../BackgroundMode.java` | 背景模式（mixin：`MinecraftMixin`、`MouseHandlerMixin`、`SoundEngineMixin`、`ToastManagerMixin`） |
+| `.../mixin/` | 背景模式與右上角提示擷取、略過無障礙引導（`GuiOnboardingMixin`）、音效粒子擷取（`EffectCaptureMixin`），以及讀取私有欄位用的 `*Accessor`（顯示實體、畫面元件、書、死亡畫面、物品冷卻、HUD 等） |
 | `.../mcp/` | MCP 協定（`McpProtocol`）、HTTP（`McpHttpServer`）、安全檢查（`HttpGuard`）、參數與 schema 輔助。不依賴 Minecraft（`McpHttpServer` 只依賴 Netty） |
-| `.../game/` | `MessageLog`（純 Java）、`ChatCapture`、`ToastCapture`、`ClientThread`、`Texts`（Component 轉文字／tagged／JSON／按鈕）、`Items`、`Digging`（挖掘進度，由 `MinecraftMixin` 在 `continueAttack` 每 tick 推進） |
+| `.../game/` | `MessageLog`（純 Java）、`ChatCapture`、`ToastCapture`、`ClientThread`、`Texts`（Component 轉文字／tagged／JSON／按鈕）、`Items`（物品描述與 components SNBT）、`Digging`（挖掘進度，由 `MinecraftMixin` 在 `continueAttack` 每 tick 推進）、`EffectLog`（音效與粒子）、`Movement`（按鍵移動） |
 | `.../privacy/` | 減少對外連線（和 MCP 無關的獨立套件）：自己的進入點 `PrivacyClient`、設定 `privacy.properties`、mixin 設定檔 `abmpt-advanceddummy-privacy.mixins.json`（以 `PrivacyMixinPlugin` 依設定決定是否套用）、取代帳號服務的 `LocalUserApiService` |
-| `.../tools/` | 各組工具：`StatusTools`、`ConnectionTools`、`ChatTools`、`WindowTools`、`HudTools`、`ItemTools`、`BlockTools`、`EntityTools`、`ScreenshotTool`；共用輔助在 `ToolSupport` |
+| `.../tools/` | 各組工具：`StatusTools`、`ConnectionTools`、`ChatTools`、`WindowTools`、`HudTools`、`ItemTools`、`BlockTools`、`EntityTools`、`EffectTools`、`ScreenTools`（畫面、Dialog、鐵砧）、`BookTools`、`MoveTools`、`ScreenshotTool`；`PlayerState`（bot-status 的效果、屬性、冷卻）；共用輔助在 `ToolSupport` |
 | `src/test/` | JUnit 單元測試（不需要遊戲） |
 | `tools/McDevSetup.java` | 從 Mojang 下載客戶端、函式庫（與 assets）到 `.mc/` |
 | `tools/dev-client/pom.xml`、`tools/run-client.ps1` | 啟動開發用客戶端 |

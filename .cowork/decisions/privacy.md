@@ -1,6 +1,6 @@
 # 減少對外連線
 
-2026-12-09
+2026-12-10 ｜ 基於 commit：57fbbf5
 
 ## 決定（使用者）
 - 擋掉 No Chat Reports 沒擋的 Mojang 連線，並「盡量減少對外連線」；帳號屬性與封鎖名單也砍掉。
@@ -21,6 +21,8 @@
 - `api.minecraftservices.com` 的公鑰（`MinecraftServicesKeyInfo`）：驗證皮膚等資料的簽章。
 - `sessionserver.mojang.com` 的自己帳號資料（`Minecraft.profileFuture`）。
 - 連正版伺服器時的 session join 與其他玩家皮膚。
+
+前三項是否也要切掉（會影響皮膚與簽章驗證）尚待使用者決定，目前保留。
 
 ## 驗證
 見 `verification/privacy.md`。

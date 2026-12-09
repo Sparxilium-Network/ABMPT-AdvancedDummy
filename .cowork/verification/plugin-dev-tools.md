@@ -1,6 +1,6 @@
 # 插件開發輔助工具實測
 
-2026-12-09 ｜ 基於 commit：3cb06be
+2026-12-10 ｜ 基於 commit：57fbbf5
 
 ## 範圍
 新增的工具與參數：`list-entities` 顯示實體（text/item/block_display、interaction）、`list-inventory`／`get-window` 的 `details`（components）、`bot-status` 玩家狀態、`click-window` 的 `mode`、`read-effects`、`get-screen`／`click-screen`／`fill-screen`、`read-book`／`edit-book`、`move-to`／`press-keys`。

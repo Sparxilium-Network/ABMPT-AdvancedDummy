@@ -1,6 +1,6 @@
 # 專案範圍
 
-2026-12-09
+2026-12-10 ｜ 基於 commit：57fbbf5
 
 - 定位：ABMPT-TestDummy（mineflayer）的「驗收軌」。在真實的 Fabric 客戶端裡提供 MCP，補上 TestDummy 做不到的事（截圖、原生協定、客戶端實際排版、dialog、書本、資源包）。使用者決定：以 TestDummy 為基礎，增加它做不到的功能。
 - 使用者決定：用模組內的 MCP，不用 computer use；回傳以結構化文字為主，截圖只在需要時用，而且可裁切／縮小。
@@ -8,6 +8,7 @@
 - 啟動方式：先做方案 A（使用者自己用啟動器開遊戲，模組在遊戲內提供 MCP）。方案 B（常駐 companion 透過 Prism CLI 按需啟動）與 C（自製啟動器）在 POC 確認後再討論（使用者指示）。
 - 2026-12-09 使用者決定：考慮到使用次數，**不做** Docker 容器 companion（在容器內以 Prism Launcher 建立／啟動多個客戶端、依 `bot` 轉送工具）的方案，回歸純模組（方案 A）。跨網段問題因客戶端跑在開發主機上（兩個網段都連得到）而不存在。
 - 工具名稱與參數沿用 TestDummy，`bot` 參數接受但忽略；`bot-create` 改為 `connect`。正規表示式是 Java 語法。POC 範圍：bot-status、connect/disconnect/reconnect、send-chat、run-command、read-chat、wait-for-message、list-inventory、get-window、click-window、close-window、interact-block（為了驗證 GUI 而加）、screenshot。2026-12-09 使用者決定先補齊 TestDummy 的工具（`bot-list`、`bot-remove` 不需要），已加入 `format: tagged`、`click-chat`、`get-hud`、`look`、`hold-item`、`use-item`、`toss-item`、`set-settings`、`block-info`、`find-blocks`、`dig-block`、`place-block`、`place-entity`、`edit-sign`、`list-entities`、`interact-entity`、`trade`、`fish`。原則是「像玩家一樣」：先轉頭、照玩家的觸及距離與視線檢查，再呼叫遊戲本身處理輸入的方法（例如挖掘時在 `continueAttack` 裡持續 `continueDestroyBlock`，因為背景模式沒有按住左鍵）。
+- 2026-12-09 使用者決定再加插件開發常用的功能，並要求「能用純文字處理的就純文字，盡量避免需要調用截圖」：Dialog、鐵砧輸入、通用畫面（確認、斷線、死亡、簽章提示）、書、走路、顯示實體、物品 components、音效粒子、玩家狀態、更多點擊方式。做法是以元件為單位把畫面讀成文字（`get-screen`），並以 `click-screen`／`fill-screen` 操作；走路用按鍵（`move-to` 沒有尋路，遠距離仍用 tp）。實測見 `verification/plugin-dev-tools.md`。
 - `interact-block` 照真人：先轉頭看向目標、等 150 ms 讓朝向送出，再右鍵；先用射線（OUTLINE）檢查視線，被擋住時回報擋住的方塊，不送封包。
 - 背景模式（使用者要求）：最小化／失焦不出現暫停畫面、不搶滑鼠、不發出聲音。以 mixin 在記憶體中生效，不改 options.txt；`config.properties` 的 `backgroundMode` 可關閉。最小化時遊戲不繪製畫面，截圖會回錯誤（還原到背景、沒有焦點時可以截）。
 - 無障礙引導畫面（使用者要求，降低自動化成本）：第一次啟動、或上次沒按「繼續」就關掉遊戲時都會出現。以 `GuiOnboardingMixin` 讓 `Gui.addInitialScreens` 讀到的 `onboardAccessibility` 一律為 false，一律生效（不受 backgroundMode 影響），不改 options.txt。實測：options.txt 為 true 時啟動直接到 TitleScreen。

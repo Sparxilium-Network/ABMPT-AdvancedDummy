@@ -82,7 +82,7 @@ public final class EntityTools {
         p.register(new Tool("interact-entity",
                 "Right-click (\"use\") or hit (\"attack\") the nearest matching entity: NPCs (FancyNpcs, Citizens), villagers, armor "
                         + "stands, mobs, players. The player turns toward it first; reach is checked like for a real player (3 blocks, 5 in "
-                        + "creative; it does not walk, so teleport it first). Returns any window it opened and the messages received.",
+                        + "creative; it does not walk there by itself: use move-to or run-command tp first). Returns any window it opened and the messages received.",
                 formatParam(withBot(selector(Schema.object())
                         .enumeration("action", "Default use (right-click).", false, "use", "attack")
                         .integer("settleMs", "How long to collect messages afterwards. Default 1000.", false))).build(),

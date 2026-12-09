@@ -52,7 +52,7 @@ import static net.sparxilium.abmpt.advanceddummy.tools.ToolSupport.*;
  * 再呼叫遊戲本身處理滑鼠點擊的同一套方法。
  */
 public final class BlockTools {
-    static final String MOVE_HINT = "The player does not walk; teleport it closer with run-command tp.";
+    static final String MOVE_HINT = "Move closer first with move-to (or run-command tp for long distances).";
     static final com.google.gson.Gson COMPACT = new com.google.gson.GsonBuilder().disableHtmlEscaping().create();
     private static final String[] FACES = {"down", "up", "north", "south", "west", "east"};
 
@@ -83,8 +83,8 @@ public final class BlockTools {
 
         p.register(new Tool("interact-block",
                 "Right-click a block (open a chest or plugin GUI, press a button, flip a lever, click a shop sign...). The player turns "
-                        + "toward it first; reach and line of sight are checked like for a real player (it does not walk, so teleport it "
-                        + "first). Returns the block afterwards, any window or sign editor it opened, and the messages received.",
+                        + "toward it first; reach and line of sight are checked like for a real player (it does not walk there by itself: use move-to or "
+                        + "run-command tp first). Returns the block afterwards, any window or sign editor it opened, and the messages received.",
                 formatParam(withBot(pos(Schema.object())
                         .enumeration("face", "Clicked face. Default: the face toward the player.", false, FACES)
                         .bool("sneak", "Sneak while clicking (shift-right-click). Default false.", false)
