@@ -2,7 +2,7 @@
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: eeb3e47
+> Last modified: 2026-12-10 | Base commit: 605dcc4
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -54,7 +54,7 @@ Never commit a file that contains the token (add `.mcp.json` to `.gitignore`).
 
 ### In-game settings
 
-Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with four categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off, port, bind address, allowed clients, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. **Window**: when to replace the window icon and title, and the custom icon (see below). Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
+The ABMPT icon button at the end of the icon row on the title screen (next to Mods, Friends, Language and Accessibility), Options → "ABMPT-AdvancedDummy…" at the bottom, or the Config button in the NeoForge mod list opens a flat dark settings screen with four categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off, port, bind address, allowed clients, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. **Window**: when to replace the window icon and title, and the custom icon (see below). Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
 
 Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 

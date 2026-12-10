@@ -8,6 +8,7 @@
     "GuiOnboardingMixin",
     "MultiplayerWarningMixin",
     "OptionsScreenMixin",
+    "TitleScreenMixin",
     "MouseHandlerMixin",
     "SoundEngineMixin",
     "ToastManagerMixin",
