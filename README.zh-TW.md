@@ -28,7 +28,15 @@
 
 MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 驗證。token 的格式是 `abmpt-advanced_` 加上 64 個十六進位字元（較早版本產生的純十六進位 token 仍然有效）。
 
-最簡單的做法：遊戲內「選項 → ABMPT-AdvancedDummy…」按「複製 MCP 設定」，會把含 token 的整段設定複製到剪貼簿，貼進 `.mcp.json` 的 `mcpServers`。或者自己寫，把 token 放在環境變數：
+最簡單的做法：遊戲內「選項 → ABMPT-AdvancedDummy…」按你用的 AI 用戶端那一列，會把含 token 的整段設定複製到剪貼簿：
+
+| 列 | 貼到哪裡 |
+|---|---|
+| Claude Code 設定 | `.mcp.json` 的 `mcpServers` |
+| Codex 設定 | `~/.codex/config.toml`（`[mcp_servers.abmpt-advanced-dummy]` 區段，含 `tool_timeout_sec = 120`） |
+| Gemini CLI 設定 | Gemini CLI `settings.json` 的 `mcpServers`（`httpUrl`、`timeout` 120000 毫秒） |
+
+或者自己寫，把 token 放在環境變數：
 
 ```json
 {
@@ -46,7 +54,7 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 
 ### 遊戲內設定
 
-「選項」畫面最下面的「ABMPT-AdvancedDummy…」（或 NeoForge 模組清單的「設定」按鈕）會開啟扁平深色的設定畫面，左側分三類。**MCP 服務**：狀態（執行中的位址，或埠被占用等原因）、MCP 開關與埠號、複製 MCP 設定。**AI 動作**：動作紀錄、在聊天欄說明動作、輸入鎖定（見下方）。**客戶端**：背景模式、封鎖 Mojang 服務。點一下設定列就會切換或輪替，「套用」與「完成」在右下角。除了封鎖 Mojang 服務要重新啟動遊戲，其他按「套用」或「完成」當場生效。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
+「選項」畫面最下面的「ABMPT-AdvancedDummy…」（或 NeoForge 模組清單的「設定」按鈕）會開啟扁平深色的設定畫面，左側分三類。**MCP 服務**：狀態（執行中的位址，或埠被占用等原因）、MCP 開關與埠號、Claude Code／Codex／Gemini CLI 的複製按鈕。**AI 動作**：動作紀錄、在聊天欄說明動作、輸入鎖定（見下方）。**客戶端**：背景模式、封鎖 Mojang 服務。點一下設定列就會切換或輪替，「套用」與「完成」在右下角。除了封鎖 Mojang 服務要重新啟動遊戲，其他按「套用」或「完成」當場生效。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
 
 設定存在 `config/abmpt-advanceddummy/config.properties`：
 

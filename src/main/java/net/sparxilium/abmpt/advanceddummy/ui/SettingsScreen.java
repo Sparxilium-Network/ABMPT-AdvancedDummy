@@ -114,11 +114,14 @@ public final class SettingsScreen extends Screen {
             portBox.setResponder(v -> port = v);
             addRenderableWidget(portBox);
             y += ROW;
-            Row copy = addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "mcp.copyToken"),
-                    () -> Component.translatable(KEY + "mcp.copy"), () -> FlatWidgets.ACCENT, this::copy));
-            copy.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.copyToken.tooltip")));
-            copy.active = mcp != null;
-            y += ROW;
+            // 複製 MCP 設定：各家 AI 用戶端的格式不同
+            for (McpClientConfig client : McpClientConfig.values()) {
+                Row copy = addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "mcp.copy." + client.key),
+                        () -> Component.translatable(KEY + "mcp.copy"), () -> FlatWidgets.ACCENT, () -> copy(client)));
+                copy.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.copy." + client.key + ".tooltip")));
+                copy.active = mcp != null;
+                y += ROW;
+            }
         } else if (category == 1) {
             y = section(y, "activity");
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "activity.hud"),
@@ -217,20 +220,10 @@ public final class SettingsScreen extends Screen {
         return on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
     }
 
-    private void copy() {
-        minecraft.keyboardHandler.setClipboard(mcpJson(mcp.port(), mcp.token()));
-        message = Component.translatable(KEY + "mcp.copied");
+    private void copy(McpClientConfig client) {
+        minecraft.keyboardHandler.setClipboard(client.format(mcp.port(), mcp.token()));
+        message = Component.translatable(KEY + "mcp.copied", Component.translatable(KEY + "mcp.copy." + client.key));
         messageColor = FlatWidgets.ON;
-    }
-
-    /** 複製到剪貼簿的 MCP 用戶端設定（貼進 .mcp.json 的 mcpServers）。 */
-    static String mcpJson(int port, String token) {
-        return """
-                "abmpt-advanced-dummy": {
-                  "type": "http",
-                  "url": "http://127.0.0.1:%d/mcp",
-                  "headers": { "Authorization": "Bearer %s" }
-                },""".formatted(port, token);
     }
 
     private Component status() {

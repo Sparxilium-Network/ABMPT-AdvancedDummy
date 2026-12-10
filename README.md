@@ -28,7 +28,15 @@ Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (
 
 The MCP endpoint is `http://127.0.0.1:3410/mcp`, authenticated with `Authorization: Bearer <token>`. Tokens look like `abmpt-advanced_` followed by 64 hexadecimal characters (plain hexadecimal tokens created by earlier versions still work).
 
-The easiest way: in the game, open Options → ABMPT-AdvancedDummy… and click "Copy MCP Config". The whole entry, including the token, is copied to the clipboard; paste it into `mcpServers` in your `.mcp.json`. Or write it yourself and keep the token in an environment variable:
+The easiest way: in the game, open Options → ABMPT-AdvancedDummy… and click the row for your AI client. The whole entry, including the token, is copied to the clipboard:
+
+| Row | Paste into |
+|---|---|
+| Claude Code config | `mcpServers` in `.mcp.json` |
+| Codex config | `~/.codex/config.toml` (a `[mcp_servers.abmpt-advanced-dummy]` section with `tool_timeout_sec = 120`) |
+| Gemini CLI config | `mcpServers` in Gemini CLI `settings.json` (`httpUrl`, `timeout` 120000 ms) |
+
+Or write it yourself and keep the token in an environment variable:
 
 ```json
 {
@@ -46,7 +54,7 @@ Never commit a file that contains the token (add `.mcp.json` to `.gitignore`).
 
 ### In-game settings
 
-Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with three categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port and Copy MCP Config. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
+Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with three categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
 
 Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 
