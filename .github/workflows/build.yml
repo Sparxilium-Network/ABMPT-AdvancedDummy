@@ -1,0 +1,138 @@
+# 推到 main 時建置並發佈 pre-release（附模組 jar 與 SHA256SUMS）。
+# 版本為「pom 版本-run 編號」，例如 pom 是 1.0.1-SNAPSHOT、run 編號 42 時為 1.0.1-SNAPSHOT-42：
+# jar 檔名、遊戲內顯示的版本（neoforge.mods.toml）與 release tag 都用這個版本。標題附台灣日期；只保留最新 10 個。
+# Minecraft 客戶端與函式庫由 tools/McDevSetup.java 在 runner 上從 Mojang 下載，只用來編譯，不會打包進 jar 或發佈。
+# 安全：只用自動提供的 GITHUB_TOKEN；建置 job 只有讀取權限，只有發佈 job 有 contents: write；
+# commit 訊息只經由環境變數傳入；第三方 action 皆釘選 commit SHA（與 EssentialsI18N 相同的版本）。
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags-ignore: ['**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # v6.0.3 起支援 SHA-256 repo
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Version
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          pom="$(mvn -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)"
+          # pom 的版本必須是 X.Y.Z-SNAPSHOT（下一個要發佈的版本），run 編號由這裡加上
+          if ! printf '%s' "$pom" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT'; then
+            echo "::error::pom version '$pom' must be X.Y.Z-SNAPSHOT"
+            exit 1
+          fi
+          echo "version=${pom}-${RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the Minecraft client for compiling
+        run: |
+          mc="$(mvn -B -ntp -q help:evaluate -Dexpression=minecraft.version -DforceStdout)"
+          java tools/McDevSetup.java "$mc"
+
+      - name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mvn -B -ntp -q org.codehaus.mojo:versions-maven-plugin:2.26.0:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+          mvn -B -ntp clean package
+
+      - name: Collect jar
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir dist
+          cp "target/abmpt-advanceddummy-${VERSION}.jar" dist/
+          # 確認沒有把 Minecraft 或 NeoForge 的類別打包進去
+          if unzip -l "dist/abmpt-advanceddummy-${VERSION}.jar" | awk '{print $4}' | grep -Eq '^(net/minecraft|com/mojang|net/neoforged)/'; then
+            echo "::error::the jar contains Minecraft or NeoForge classes"
+            exit 1
+          fi
+          (cd dist && sha256sum *.jar > SHA256SUMS)
+          ls -l dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jar
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  prerelease:
+    needs: build
+    runs-on: ubuntu-24.04
+    # 建立與清理 pre-release 不可同時進行
+    concurrency:
+      group: prerelease
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jar
+          path: dist
+
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          # commit 訊息只經由環境變數傳入，不直接展開在指令中，避免指令注入
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          tag="$VERSION"
+          date="$(TZ=Asia/Taipei date +%F)"
+          {
+            echo "Automated development build of \`${GITHUB_SHA}\` (${date}, Asia/Taipei)."
+            echo
+            echo '```'
+            printf '%s\n' "$COMMIT_MESSAGE" | head -n 1
+            echo '```'
+            echo
+            echo 'Put the jar in the mods folder of a Minecraft 26.3 NeoForge instance (remove older abmpt-advanceddummy jars).'
+            echo 'SHA-256 checksums are in `SHA256SUMS`.'
+          } > notes.md
+          gh release create "$tag" dist/* \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "${tag} (${date})" \
+            --notes-file notes.md
+
+      - name: Keep the 10 newest pre-releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # 只處理 tag 為 X.Y.Z-SNAPSHOT-N 的 pre-release，依 N 由新到舊排序；其他 release 不會被刪
+          gh release list --limit 200 --json tagName,isPrerelease \
+            --jq '.[] | select(.isPrerelease and (.tagName | test("^[0-9]+[.][0-9]+[.][0-9]+-SNAPSHOT-[0-9]+$"))) | .tagName' \
+            | sort -t - -k 3,3nr \
+            | tail -n +11 \
+            | while read -r old; do
+                echo "Deleting old pre-release $old"
+                gh release delete "$old" --cleanup-tag --yes
+              done

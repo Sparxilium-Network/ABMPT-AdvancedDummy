@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-10 ｜ 基於 commit：605dcc4
+> 最後修改：2026-12-10 ｜ 基於 commit：4263297
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -74,6 +74,17 @@ mvn package                                # 編譯、單元測試，輸出 targ
 ```
 
 `pom.xml` 以 `provided` 引用 `.mc/repo` 裡的 `com.mojang:minecraft-client`（`McDevSetup` 產生的 pom 列出所有函式庫），以及 NeoForge 的 universal jar、FML loader、事件匯流排、`mergetool:api`（`Dist`）、`maven-artifact` 與 `sponge-mixin`，全部 `provided` 且不帶傳遞相依。`sponge-mixin` 只發布在 `maven.fabricmc.net`。
+
+## 持續整合
+
+`.github/workflows/build.yml` 在每次 push 到 `main` 時執行：
+
+1. 檢查 pom 版本是 `X.Y.Z-SNAPSHOT`，建置版本設為「pom 版本-run 編號」，例如 `1.0.1-SNAPSHOT-42`。jar 檔名、遊戲內顯示的版本（`neoforge.mods.toml`）與 release tag 都用這個版本。
+2. 用 `tools/McDevSetup.java` 下載 Minecraft 客戶端與函式庫（只用來編譯，Mojang 的檔案不會被打包或發佈），執行 `mvn package` 與單元測試。
+3. jar 裡有 Minecraft 或 NeoForge 的類別時失敗，然後產生 `SHA256SUMS`。
+4. 建立 GitHub pre-release（附 jar 與檢查碼，標題附台灣日期），只保留最新 10 個 `X.Y.Z-SNAPSHOT-N` pre-release。
+
+只用自動提供的 `GITHUB_TOKEN`；只有發佈 pre-release 的 job 有寫入權限；第三方 action 皆釘選 commit SHA。其他分支與 tag 不建置，正式版的發佈 workflow 還沒做。
 
 ## 開發用客戶端
 

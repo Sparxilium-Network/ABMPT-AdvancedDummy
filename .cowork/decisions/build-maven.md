@@ -10,3 +10,10 @@
 - fabric-loader 0.20.1 的 Maven pom 沒有列相依；執行期需要的 ASM 9.10.1 與 sponge-mixin 0.17.5+mixin.0.8.7 取自 `fabric-loader-0.20.1.json`，寫在 `tools/dev-client/pom.xml`。mixinextras 由 loader 內建。
 - 開發用客戶端：`tools/run-client.ps1` 以 `KnotClient` 直接啟動（classpath 由 `tools/dev-client/pom.xml` 的 `dependency:build-classpath` 產生），JVM 參數照版本 JSON；離線 UUID 用 `OfflinePlayer:<name>` 的 v3 UUID。
 - 26.x API（編譯時發現）：目前畫面是 `mc.gui.screen()`／`mc.gui.setScreen()`；主 render target 在 `gameRenderer.mainRenderTarget()`；容器點擊是 `MultiPlayerGameMode.handleContainerInput(..., ContainerInput, ...)`；`ResourceKey.identifier()`；`LivingEntity.swing` 需要 `SwingAnimation` 參數（只是動畫，未呼叫）。26.3 與 26.4 的差異：`FormattedText.visit(StyledContentConsumer, Style)` 在 26.4 改名為 `visitUnbounded`。
+
+## GitHub Actions（2026-12-10，基於 4263297）
+- 使用者要求 push 到 main 時建置，版本為「pom 版本-action 編號」，參考 EssentialsI18N（那邊 pom 是純 X.Y.Z、tag 是 X.Y.Z-dev.N）。
+- 使用者決定：保留 SNAPSHOT，版本為 `1.0.1-SNAPSHOT-N`；產出為 GitHub pre-release，只留最新 10 個；只有 main 建置；正式版發佈先不做。
+- `.github/workflows/build.yml`：pom 版本必須是 X.Y.Z-SNAPSHOT；以 versions-maven-plugin 2.26.0 在 runner 上把版本改成 `X.Y.Z-SNAPSHOT-N`（jar 檔名、mods.toml、tag 一致）；McDevSetup 在 runner 上下載客戶端只供編譯；jar 含 Minecraft／NeoForge 類別時失敗；action 版本與 SHA 沿用 EssentialsI18N（checkout v7.0.1 支援 SHA-256 repo）。
+- 本機模擬：versions:set 成 1.0.1-SNAPSHOT-0 後建置，jar 名稱與 mods.toml 版本正確、沒有 Minecraft 類別；舊 release 排序（依 N 由新到舊）正確。
+- 未驗證：實際在 GitHub runner 上執行（要 push 才會跑）；McDevSetup 在 Linux 下載的函式庫能否編譯（目前只在 Windows 跑過）；組織若把 Actions 的 GITHUB_TOKEN 限制為唯讀，建立 release 會失敗。
