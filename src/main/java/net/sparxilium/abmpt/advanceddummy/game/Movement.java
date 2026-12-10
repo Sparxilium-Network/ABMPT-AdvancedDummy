@@ -4,8 +4,10 @@ package net.sparxilium.abmpt.advanceddummy.game;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -16,13 +18,14 @@ import java.util.concurrent.CompletableFuture;
 public final class Movement {
     public enum Key { FORWARD, BACK, LEFT, RIGHT, JUMP, SNEAK, SPRINT }
 
-    /** 走向目標的狀態；沒有目標時只按住 keys 到 untilTick。 */
-    private record Goal(double x, double z, double tolerance, boolean sprint) {}
+    /** 走向目標的狀態：依序經過 points（最後一點用 tolerance，中間點 0.35 格）；沒有目標時只按住 keys 到 untilTick。 */
+    private record Goal(List<Vec3> points, double tolerance, boolean sprint) {}
 
     public static final Movement INSTANCE = new Movement();
 
     private final Set<Key> held = EnumSet.noneOf(Key.class);
     private Goal goal;
+    private int index;
     private long tick;
     private long untilTick;
     private long lastProgressTick;
@@ -43,8 +46,19 @@ public final class Movement {
 
     /** 直線走向 (x, z)，撞到方塊時跳。完成時回傳 arrived / stuck / timeout。 */
     public CompletableFuture<String> moveTo(double x, double z, double tolerance, boolean sprint, long timeoutTicks) {
+        return follow(List.of(new Vec3(x, Double.NaN, z)), tolerance, sprint, timeoutTicks);
+    }
+
+    /** 依序走過路線上的點（y 為 NaN 表示不管高度），要往上時跳。完成時回傳 arrived / stuck / timeout。 */
+    public CompletableFuture<String> follow(List<Vec3> points, double tolerance, boolean sprint, long timeoutTicks) {
         stop("replaced by a new movement");
-        goal = new Goal(x, z, tolerance, sprint);
+        if (points.isEmpty()) {
+            CompletableFuture<String> f = new CompletableFuture<>();
+            f.complete("arrived");
+            return f;
+        }
+        goal = new Goal(List.copyOf(points), tolerance, sprint);
+        index = 0;
         untilTick = tick + timeoutTicks;
         lastProgressTick = tick;
         bestDistance = Double.MAX_VALUE;
@@ -77,11 +91,23 @@ public final class Movement {
         }
         if (goal != null) {
             var p = mc.player;
-            double dx = goal.x - p.getX(), dz = goal.z - p.getZ();
+            Vec3 target = goal.points.get(index);
+            boolean last = index == goal.points.size() - 1;
+            double dx = target.x - p.getX(), dz = target.z - p.getZ();
             double dist = Math.sqrt(dx * dx + dz * dz);
-            if (dist <= goal.tolerance) {
-                stop("arrived");
-                return;
+            boolean levelOk = Double.isNaN(target.y) || p.getY() > target.y - 0.6;
+            if (dist <= (last ? goal.tolerance : 0.35) && levelOk) {
+                if (last) {
+                    stop("arrived");
+                    return;
+                }
+                index++;
+                bestDistance = Double.MAX_VALUE;
+                lastProgressTick = tick;
+                target = goal.points.get(index);
+                dx = target.x - p.getX();
+                dz = target.z - p.getZ();
+                dist = Math.sqrt(dx * dx + dz * dz);
             }
             if (dist < bestDistance - 0.05) {
                 bestDistance = dist;
@@ -98,8 +124,9 @@ public final class Movement {
             held.clear();
             held.add(Key.FORWARD);
             // 很近時不跑，避免衝過頭
-            if (goal.sprint && dist > 2) held.add(Key.SPRINT);
-            if (p.horizontalCollision && p.onGround()) held.add(Key.JUMP);
+            if (goal.sprint && (goal.points.size() - index > 2 || dist > 2)) held.add(Key.SPRINT);
+            boolean climb = !Double.isNaN(target.y) && target.y > p.getY() + 0.5 && dist < 1.6;
+            if ((p.horizontalCollision || climb) && p.onGround()) held.add(Key.JUMP);
             for (Key k : Key.values()) if (!held.contains(k)) mapping(mc, k).setDown(false);
         } else if (tick >= untilTick) {
             stop("done");

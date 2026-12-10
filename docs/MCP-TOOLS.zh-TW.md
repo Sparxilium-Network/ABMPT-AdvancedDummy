@@ -15,7 +15,7 @@
 - **訊息紀錄**：最多 500 筆，類型 `chat`、`system`、`actionbar`、`title`、`subtitle`、`event`（spawn、disconnected、death、respawn、kick，以及右上角提示 `toast [advancement/task] 標題: 說明`、`toast [tutorial] ...`、`toast [recipe] New recipes unlocked: Stone Bricks (minecraft:stone_bricks)`（同一個 tick 解鎖的配方合併成一則）、`toast [system] ...`）。`send-chat`／`run-command` 回傳的 `cursor` 可以當作 `sinceId`。
 - **按鈕**：有點擊、懸停或 insertion 的訊息，會在下方列出 `button [n] "文字" run_command /x (hover: ...)`。
 - **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
-- **像玩家一樣**：`move-to`／`press-keys` 用按鍵走路（沒有尋路，遠距離可用 `run-command tp`）。對方塊與實體的動作會先轉頭看向目標，並照玩家的觸及距離（生存 3／4.5 格，創造 5 格）與視線檢查；超出或被擋住時回報原因，不會像作弊一樣直接送封包。
+- **像玩家一樣**：`move-to`／`press-keys` 用按鍵走路（`move-to` 會在已載入範圍內尋路繞過障礙，遠距離可用 `run-command tp`）。對方塊與實體的動作會先轉頭看向目標，並照玩家的觸及距離（生存 3／4.5 格，創造 5 格）與視線檢查；超出或被擋住時回報原因，不會像作弊一樣直接送封包。
 - **純文字優先**：畫面（Dialog、鐵砧、確認、斷線、死亡、書本）用 `get-screen` 讀成文字，不需要截圖；`screenshot` 只在要看畫面外觀時使用。
 - **聊天長度**：`send-chat`、`run-command`、`click-chat` 送出的內容最多 256 字（含開頭的 `/`），和聊天欄相同；超過時伺服器會斷線，所以直接回錯誤。很長的設定指令請從伺服器主控台執行。
 
@@ -48,7 +48,7 @@
 | `find-blocks` | `blocks`（id，可用 `*` 萬用字元）、`maxDistance`、`count` | 在已載入的區塊找方塊，近的在前。 |
 | `interact-block` | `x`、`y`、`z`、`face`、`sneak`、`settleMs`（預設 1000）、`format` | 像玩家一樣對方塊按右鍵（開箱子、插件 GUI、按按鈕）。先轉頭看向目標，並照玩家的觸及距離與視線檢查：被其他方塊擋住時回報擋住的方塊。回傳方塊、打開的視窗或告示牌編輯畫面，與收到的訊息。 |
 | `dig-block` | `x`、`y`、`z`、`settleMs` | 用手上的工具挖掘，持續揮手直到挖掉（像按住左鍵）。回傳花費時間；沒挖掉時回報原因。 |
-| `place-block` | `x`、`y`、`z`、`item`、`against`、`settleMs` | 對旁邊的方塊按右鍵放置方塊。 |
+| `place-block` | `x`、`y`、`z`、`item`、`against`、`settleMs` | 對旁邊的方塊按右鍵放置方塊（依序試每個實心的面，直到有一面摸得到也看得到）。失敗時說明原因：位置已有方塊、有實體或玩家自己站在那裡、手上不是方塊、遊戲模式不能建築、每一面都太遠或被擋住（例如樹葉）、方塊放不住（需要支撐），或伺服器把它撤回（保護插件、出生點保護、反作弊；附上收到的訊息）。 |
 | `place-entity` | `x`、`y`、`z`、`item`、`face`、`settleMs` | 放置盔甲座、船、礦車、生怪蛋等實體，回傳新的實體。 |
 | `edit-sign` | `x`、`y`、`z`（編輯畫面已開啟時可省略）、`lines`（最多 4 行、每行 45 字）、`back`、`settleMs` | 像玩家一樣編輯告示牌（需要時先按右鍵開啟編輯畫面）。回傳告示牌目前的文字。 |
 | `list-entities` | `name`、`type`、`maxDistance`（預設 16）、`limit`（預設 20）、`format` | 附近的實體，近的在前：id、類型、玩家名稱、自訂名稱（NPC、盔甲座全息圖）、`text_display` 的文字（新式全息圖，`name` 也會比對）、`item_display` 的物品、`block_display` 的方塊狀態、`interaction` 的大小、名牌（隊伍前後綴）、Tab 名稱、掉落物、位置、距離、血量。 |
@@ -60,7 +60,8 @@
 | `fill-screen` | `index` 或 `label`（畫面上只有一個同類元件時可省略）、`text`／`checked`／`value`（滑桿 0–1）／`option`（循環按鈕）、`waitMs`、`format` | **TestDummy 沒有的功能。** 填寫畫面上的輸入：Dialog 的文字、勾選、數值範圍、選項，鐵砧改名欄（伺服器會像打字一樣收到）。`label` 也會比對元件前面的文字。超過長度限制時回錯誤。 |
 | `read-book` | `slot`（預設手上的書）、`format` | **TestDummy 沒有的功能。** 不打開就讀成書或書與羽毛筆：標題、作者、世代、每一頁的文字。畫面上打開的書（講台、插件）用 `get-screen`。 |
 | `edit-book` | `pages`（最多 100 頁、每頁 1024 字）、`title`（最多 32 字，簽名）、`waitMs`、`format` | **TestDummy 沒有的功能。** 書寫主手或副手的書與羽毛筆（像在書本畫面打字後按完成）；有 `title` 時簽名成成書。回傳之後的書。 |
-| `move-to` | `x`、`z`、`sprint`、`tolerance`（預設 0.5）、`timeoutMs`（預設 20000）、`format` | **TestDummy 沒有的功能。** 用按鍵直線走到 x/z（不是傳送：壓力板、區域插件、反作弊看到的是正常移動）。轉向目標、碰到一格高的方塊會跳；抵達、卡住 2 秒、開啟畫面或逾時就停下。沒有尋路，也不會避開邊緣。回傳結果、位置與訊息。 |
+| `move-to` | `x`、`z`、`y`（選填）、`sprint`、`dig`、`path`（預設 true）、`tolerance`（預設 0.5）、`timeoutMs`（預設 30000）、`format` | **TestDummy 沒有的功能。** 用按鍵走到 x/z（不是傳送：壓力板、區域插件、反作弊看到的是正常移動）。在已載入範圍內尋路：走路（含斜走）、跳上一格、往下掉最多三格，避開岩漿、火、仙人掌、岩漿塊、甜莓叢、蜘蛛網與粉雪。`dig: true` 另外挖開擋路的軟方塊（樹葉、原木、泥土、沙；不挖容器、硬石頭，也不挖上面有沙或礫石的方塊）。卡住時最多重新規劃 3 次。找不到完整路線時走到最近能到的地方並回報「partial」。`path: false` 照舊直線走。回傳結果、最後位置與訊息。 |
+| `pickup-nearby` | `radius`（預設 8，最多 24）、`item`、`max`（預設 20）、`dig`、`timeoutMs`（預設 60000）、`format` | **TestDummy 沒有的功能。** 由近到遠走到附近的掉落物旁讓遊戲撿起（和 `move-to` 一樣會尋路）。回傳撿進背包的東西，以及走不到的掉落物。 |
 | `press-keys` | `keys`（`forward`、`back`、`left`、`right`、`jump`、`sneak`、`sprint`）、`durationMs`（預設 500）、`format` | **TestDummy 沒有的功能。** 同時按住幾個移動鍵一段時間（跳一下、蹲下、側移）。先用 `look` 轉向。回傳位置變化與訊息。 |
 | `read-effects` | `sinceId`、`types`（`sound`／`particle`）、`match`、`maxDistance`、`limit`（預設 50）、`timeoutMs` | **TestDummy 沒有的功能。** 伺服器送來的音效與粒子（不含客戶端自己的腳步聲與環境音），檢查插件有沒有播放：id、類別、音量、音高／數量、範圍、速度、位置、距離、音效跟隨的實體。最多保留 1000 筆，和訊息紀錄分開。 |
 | `screenshot` | `scale`（0.05–1，預設 0.5）、`x`、`y`、`width`、`height` | **TestDummy 沒有的功能。** 擷取遊戲畫面（含 GUI），可裁切與縮小，以 PNG 圖片回傳。視窗最小化時無法截圖（不會繪製畫面），在背景沒有焦點則可以。只在需要看畫面時使用。 |

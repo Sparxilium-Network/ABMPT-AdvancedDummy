@@ -459,6 +459,71 @@ public final class BlockTools {
                 + " cursor=" + cursor + "\n" + messages(log, cursor, tagged));
     }
 
+    /** 擋住放置位置的實體（玩家自己、生物、盔甲座……）；沒有時回傳 null。 */
+    private static String entityInTheWay(Minecraft mc, BlockPos pos) {
+        for (Entity e : mc.level.getEntities((Entity) null, new AABB(pos), e -> e.isAlive() && !e.isSpectator() && e.blocksBuilding)) {
+            return e == mc.player ? "the player itself (step aside)"
+                    : BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()) + " \"" + Texts.plain(e.getName()) + "\"";
+        }
+        return null;
+    }
+
+    /** 放置失敗的原因：用遊戲本身的判斷結果、擋路的實體與伺服器訊息推斷。 */
+    private static String placeFailure(Minecraft mc, BlockPos pos, net.minecraft.world.InteractionResult result, boolean noMessages) {
+        String blocker = entityInTheWay(mc, pos);
+        if (blocker != null) return blocker + " moved into the spot.";
+        if (result instanceof net.minecraft.world.InteractionResult.Success) {
+            return "the client placed it but the server undid it: a protection plugin, spawn protection, a region or anti-cheat"
+                    + (noMessages ? " refused without a message." : " refused; see the messages below.");
+        }
+        if (result instanceof net.minecraft.world.InteractionResult.Fail) {
+            return "the game refused the placement: the block cannot stay here (it needs support or a different surface) or the "
+                    + "position is outside the world / build height.";
+        }
+        return "nothing happened (" + result.getClass().getSimpleName() + "): the block placed against may take the click itself "
+                + "(use another side with against), or the item cannot be placed this way.";
+    }
+
+    /** 挖掉一個方塊（給 move-to 挖路用）；成功回傳 null，否則回傳原因。不在 client 執行緒呼叫。 */
+    static String digInPath(BlockPos pos) throws Exception {
+        Object[] r;
+        try {
+            r = onClient(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                requireInWorld(mc);
+                BlockState state = loadedState(mc, pos);
+                if (state.isAir() || state.getCollisionShape(mc.level, pos).isEmpty()) return null;
+                checkReach(mc, pos, id(state) + " at " + at(pos));
+                Long time = digTimeMs(mc, pos, state);
+                if (time == null) throw new ToolException(id(state) + " at " + at(pos) + " cannot be broken.");
+                BlockHitResult hit = aim(mc, pos, null);
+                lookAt(mc, hit.getLocation());
+                return new Object[] {hit, time, id(state)};
+            });
+        } catch (ToolException e) {
+            return e.getMessage();
+        }
+        if (r == null) return null;
+        BlockHitResult hit = (BlockHitResult) r[0];
+        long time = (Long) r[1];
+        sleep(100);
+        CompletableFuture<Boolean> done = onClient(() -> Digging.start(Minecraft.getInstance(), pos, hit.getDirection(), time + 5000));
+        try {
+            done.get(time + 10_000, TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            onClient(() -> {
+                Digging.cancel(Minecraft.getInstance());
+                return null;
+            });
+        }
+        sleep(250);
+        boolean gone = onClient(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            return mc.level.getBlockState(pos).getCollisionShape(mc.level, pos).isEmpty();
+        });
+        return gone ? null : r[2] + " at " + at(pos) + " was not broken (the server or a protection plugin refused?)";
+    }
+
     private static void holdFirst(String item) throws Exception {
         if (item == null) return;
         onClient(() -> {
@@ -481,37 +546,56 @@ public final class BlockTools {
             Minecraft mc = Minecraft.getInstance();
             requireInWorld(mc);
             BlockState target = loadedState(mc, pos);
-            if (!target.canBeReplaced()) throw new ToolException("The target " + at(pos) + " is occupied by " + id(target) + ".");
+            if (!target.canBeReplaced()) throw new ToolException("Not placed: the target " + at(pos) + " is occupied by " + id(target)
+                    + " (dig it first).");
             if (mc.player.getMainHandItem().isEmpty()) throw new ToolException("The player holds nothing; pass item or use hold-item.");
+            if (!(mc.player.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem)) {
+                throw new ToolException("Not placed: the held " + Items.id(mc.player.getMainHandItem()) + " is not a block (use use-item "
+                        + "or place-entity for other items).");
+            }
+            if (!mc.player.mayBuild()) throw new ToolException("Not placed: the game mode does not allow building (adventure or spectator).");
+            String blocker = entityInTheWay(mc, pos);
+            if (blocker != null) throw new ToolException("Not placed: " + blocker + " is in the way at " + at(pos) + ".");
             List<Direction> order = against != null ? List.of(face(against))
                     : List.of(Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP);
+            // 依序試每個相鄰的實心方塊；摸不到或視線被擋（例如樹葉）就換下一面
+            List<String> tried = new ArrayList<>();
             for (Direction d : order) {
                 BlockPos ref = pos.relative(d);
                 BlockState rs = mc.level.getBlockState(ref);
                 if (rs.isAir() || rs.canBeReplaced()) continue;
-                checkReach(mc, ref, id(rs) + " at " + at(ref));
-                BlockHitResult hit = aim(mc, ref, d.getOpposite());
-                lookAt(mc, hit.getLocation());
-                return new Object[] {hit, id(target), id(rs), d.getName()};
+                try {
+                    checkReach(mc, ref, id(rs) + " at " + at(ref));
+                    BlockHitResult hit = aim(mc, ref, d.getOpposite());
+                    lookAt(mc, hit.getLocation());
+                    return new Object[] {hit, id(target), id(rs), d.getName()};
+                } catch (ToolException e) {
+                    tried.add(d.getName() + ": " + e.getMessage());
+                }
             }
-            throw new ToolException("No solid block next to " + at(pos) + " to place against"
+            if (!tried.isEmpty()) throw new ToolException("Not placed: no usable side to place against. " + String.join(" ", tried));
+            throw new ToolException("Not placed: no solid block next to " + at(pos) + " to place against"
                     + (against != null ? " on the " + against + " side" : "") + ".");
         });
         BlockHitResult hit = (BlockHitResult) r[0];
         sleep(150);
-        long cursor = onClient(() -> {
+        Object[] used = onClient(() -> {
             Minecraft mc = Minecraft.getInstance();
             requireInWorld(mc);
             long c = log.lastId();
-            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-            return c;
+            var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            return new Object[] {c, result};
         });
+        long cursor = (Long) used[0];
+        var result = (net.minecraft.world.InteractionResult) used[1];
         sleep(settle);
         String after = onClient(() -> id(Minecraft.getInstance().level.getBlockState(pos)));
         boolean placed = !after.equals(r[1]);
+        String why = placed ? "" : onClient(() -> placeFailure(Minecraft.getInstance(), pos, result,
+                log.query(new MessageLog.Filter(cursor, null, null), 1).entries().isEmpty()));
         return ToolResult.text((placed
                 ? "Placed " + after + " at " + at(pos) + " against " + r[2] + " (" + r[3] + ")."
-                : "Not placed: " + at(pos) + " is still " + after + ".")
+                : "Not placed: " + at(pos) + " is still " + after + ". Reason: " + why)
                 + " cursor=" + cursor + "\n" + messages(log, cursor, tagged));
     }
 

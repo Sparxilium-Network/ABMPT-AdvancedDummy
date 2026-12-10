@@ -45,7 +45,7 @@ public final class AdvancedDummyClient {
             scoreboard / boss bars / tab list, get-window / click-window for GUIs opened with use-item, interact-block or
             interact-entity (open-inventory for your own inventory; craft to craft in it or at a crafting table), get-screen / click-screen / fill-screen for every other screen (server dialogs, anvil rename, confirm,
             death, disconnect, books) as plain text, read-effects for sounds and particles, and screenshot only when the visual
-            result matters. move-to / press-keys walk with the movement keys (no path-finding; teleport with run-command tp for
+            result matters. move-to / press-keys walk with the movement keys (move-to finds a path, dig: true breaks leaves and soft blocks; pickup-nearby collects drops; teleport with run-command tp for
             long distances). Reach and line of sight are those of a real player. format: "tagged" shows colors as tags.
             Regular expressions are Java syntax and match plain text.""";
 
