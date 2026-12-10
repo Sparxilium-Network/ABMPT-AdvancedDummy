@@ -114,8 +114,8 @@ public final class SettingsScreen extends Screen {
             y = editRow(y, "mcp.bind", 110, 45, bind, v -> bind = v);
             y = editRow(y, "mcp.allowed", 170, 400, allowed, v -> allowed = v);
             // 綁定非本機位址時的紅字警告（依目前輸入的值）
-            addRenderableWidget(new Label(contentX, y, contentWidth, ROW, this::exposureWarning, () -> FlatWidgets.OFF, false));
-            y += ROW;
+            addRenderableWidget(new Label(contentX, y, contentWidth, 24, this::exposureWarning, () -> FlatWidgets.OFF, false));
+            y += 24; // 警告可能換成兩行
             // 複製 MCP 設定：各家 AI 用戶端的格式不同
             for (McpClientConfig client : McpClientConfig.values()) {
                 Row copy = addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "mcp.copy." + client.key),

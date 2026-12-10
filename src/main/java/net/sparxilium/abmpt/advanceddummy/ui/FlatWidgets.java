@@ -71,6 +71,15 @@ final class FlatWidgets {
             return false;
         }
 
+        /**
+         * 點擊不落在標籤上：畫面把點擊交給第一個 isMouseOver 的元件，整列寬的標籤會擋住同一列右邊的輸入框。
+         * 提示文字用的是 areCoordinatesInRectangle，不受影響。
+         */
+        @Override
+        public boolean isMouseOver(double mouseX, double mouseY) {
+            return false;
+        }
+
         @Override
         protected void updateWidgetNarration(NarrationElementOutput out) {
             defaultButtonNarrationText(out);
