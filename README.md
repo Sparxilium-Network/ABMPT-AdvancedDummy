@@ -2,12 +2,12 @@
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: 135e219
+> Last modified: 2026-12-10 | Base commit: eeb3e47
 
 English | [繁體中文](README.zh-TW.md)
 
 > [!WARNING]
-> **Proof of concept. Do not use in production.** The mod lets a local AI play the game as you through MCP (chat, run commands, click GUIs, take screenshots). The server only listens on `127.0.0.1` and requires a token, but any local program with the token can control this client. Use it only in a development and test environment.
+> **Proof of concept. Do not use in production.** The mod lets a local AI play the game as you through MCP (chat, run commands, click GUIs, take screenshots). By default the server only listens on `127.0.0.1` and requires a token, but any local program with the token can control this client. If you bind it to a network address, the token travels as plain HTTP; do that only on a trusted network. Use it only in a development and test environment.
 
 Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (Claude Code, Codex CLI, Gemini CLI and others) can do plugin acceptance tests as a real player. Tool names and parameters follow [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy), so the same test scripts run on both. It also does what TestDummy cannot: read and operate any screen as plain text (server dialogs, anvil rename, confirm, disconnect, death, books), walk with the movement keys along a found path (optionally digging through leaves and soft blocks) and pick up drops, craft with the recipe book or by hand, read furnaces, brewing stands, enchanting tables and other special menus as text, explain why a block could not be placed, record the sounds and particles the server plays, full item components, player effects and attributes, more GUI click modes, and screenshots.
 
@@ -26,7 +26,7 @@ Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (
 
 ## Setting up the AI client
 
-The MCP endpoint is `http://127.0.0.1:3410/mcp`, authenticated with `Authorization: Bearer <token>`. Tokens look like `abmpt-advanced_` followed by 64 hexadecimal characters (plain hexadecimal tokens created by earlier versions still work).
+The MCP endpoint is `http://127.0.0.1:3410/mcp` (or the bind address you set, see below), authenticated with `Authorization: Bearer <token>`. Tokens look like `abmpt-advanced_` followed by 64 hexadecimal characters (plain hexadecimal tokens created by earlier versions still work).
 
 The easiest way: in the game, open Options → ABMPT-AdvancedDummy… and click the row for your AI client. The whole entry, including the token, is copied to the clipboard:
 
@@ -54,14 +54,16 @@ Never commit a file that contains the token (add `.mcp.json` to `.gitignore`).
 
 ### In-game settings
 
-Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with four categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. **Window**: when to replace the window icon and title, and the custom icon (see below). Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
+Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with four categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off, port, bind address, allowed clients, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. **Window**: when to replace the window icon and title, and the custom icon (see below). Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
 
 Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 
 | Setting | Default | Description |
 |---|---|---|
 | `mcpEnabled` | `false` | Start the MCP server |
-| `port` | `3410` | MCP port (always bound to 127.0.0.1) |
+| `port` | `3410` | MCP port |
+| `bindAddress` | `127.0.0.1` | IP address the MCP server listens on (an IP, not a host name). `127.0.0.1` is reachable only from this computer; a LAN address such as `192.168.1.20` lets other computers connect if they are in `allowedClients`; `0.0.0.0` listens on every network adapter, including VPN and virtual adapters. Anything other than a loopback address shows a red warning in the settings screen and a warning in the log, because the token is sent as plain HTTP. An address that is not on this computer shows the error in the status line |
+| `allowedClients` | (empty) | Other computers that may connect: IP addresses or networks (CIDR), comma-separated, for example `192.168.1.50, 192.168.1.0/24`. This computer (loopback, the bind address and its own adapter addresses; WSL connections forwarded through this computer count too) is always allowed. Other connections are closed right away and logged once per address |
 | `backgroundMode` | `true` | Master switch for background mode; the parts are in `background.properties` |
 
 `background.properties` (only used while `backgroundMode` is on):

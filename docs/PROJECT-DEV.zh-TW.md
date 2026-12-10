@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-10 ｜ 基於 commit：135e219
+> 最後修改：2026-12-10 ｜ 基於 commit：eeb3e47
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -9,7 +9,7 @@
 ## 架構
 
 ```
-AI 用戶端 ──HTTP POST /mcp（JSON-RPC，127.0.0.1 + Bearer token）──► McpHttpServer（Netty）
+AI 用戶端 ──HTTP POST /mcp（JSON-RPC，bindAddress + Bearer token）──► McpHttpServer（Netty）
                                                               │ 虛擬執行緒
                                                               ▼
                                                         McpProtocol ──► tools/*
@@ -26,7 +26,7 @@ ClientTickEvent.Pre ──► Movement（每 tick 重新按住移動鍵、沿 Pa
 
 - **MCP 自己實作**，不用官方 Java SDK（會帶進約 9.6 MB 的 Jackson、Reactor、Jetty）。只支援 tools；無 session 的 Streamable HTTP：每個 POST 一則 JSON-RPC 訊息，直接回 `application/json`，通知回 202，GET 回 405。
 - **HTTP 用 Netty**：Minecraft 本身就附帶 `netty-codec-http`，啟動器內建的 Java 不一定有 `jdk.httpserver`。
-- **安全**：只綁定 `127.0.0.1`；token 以 SHA-256 後固定時間比對；`Host` 必須是本機加本服務埠號、`Origin` 有的話必須是本機（防 DNS rebinding）；body 上限 1 MB。token 不寫進 log。
+- **安全**：綁定 `bindAddress`（預設 `127.0.0.1`；只接受 IP，不查 DNS）；`HttpGuard.clientOk` 在連線一建立時就關閉不是這台電腦（本機、綁定位址、自己網卡的位址）也不在 `allowedClients` 上的來源，每個位址記一次 log；token 以 SHA-256 後固定時間比對；`Host` 必須是本機加本服務埠號，綁定非本機位址時也接受任何 IP 加埠號（不接受主機名稱，防 DNS rebinding）；`Origin` 有的話規則相同；body 上限 1 MB。token 不寫進 log。綁定非本機位址時 log 寫警告（token 以明文 HTTP 傳送），設定畫面以紅字顯示。
 - **執行緒**：遊戲狀態只能在 client 主執行緒存取，工具一律透過 `ClientThread.call` 排進去並等待（逾時 10 秒）；等待訊息、`settleMs` 等在 MCP 的虛擬執行緒上進行，不卡住遊戲。
 - **視窗圖示與標題**：`WindowBrandMixin` 在 `Window.setIcon(PackMetadataResources, IconSet)` 改用私有的 `setIcon(List)`（`WindowAccessor`）設定我們的圖示，並記下原版來源。`window.properties` 的 `icon`、`title` 各有時機（`ALWAYS`、`MCP_RUNNING`、`MCP_MODE`、`OFF`）；`WindowBrand.tick` 只在要用的圖示改變時重新套用（原版、內建，或以大小與修改時間辨識的 `custom-icon.png`），標題後綴改變時才呼叫 `updateTitle`。`WindowTitleMixin` 在 `Minecraft.createTitle` 後面加上後綴。自訂圖示用前以 `NativeImage` 檢查（PNG 簽章、正方形、16–1024 像素、4 MB）；`SettingsScreen.onFilesDrop` 匯入拖曳進來的 PNG，`Blaze3D.openPath` 開啟資料夾。圖示在模組初始化之前就設定，所以設定透過 `Platform.configDir()` 延遲讀取。
 - **背景模式**：總開關加上 `background.properties` 的各項。mixin 取消 `Minecraft.pauseIfInactive`（失焦自動暫停）；取消 `MouseHandler.grabMouse`（自動鎖滑鼠），但使用者按鍵或點擊後 0.5 秒內的鎖定放行；讓 `SoundEngine.calculateVolume` 回傳 0（一律或只在失焦時）；不顯示提示。只在記憶體中生效，不改 `options.txt`。
@@ -36,7 +36,7 @@ ClientTickEvent.Pre ──► Movement（每 tick 重新按住移動鍵、沿 Pa
 - **設定畫面只給使用者**：`ScreenTools` 拒絕操作 `SettingsScreen`，AI 不能關掉 MCP、改埠號或關掉隱私保護。
 - **純文字優先**：畫面以元件為單位讀成文字（`ScreenTools` 走訪 `Screen` 的 renderables／children），按鈕以 Enter 觸發 `onPress`、輸入框以 `setValue` 填寫，和玩家操作走同一條路徑；只有要看外觀時才截圖。
 - **NeoForge**：進入點 `neoforge/AdvancedDummyNeoForge`（`@Mod`，只在客戶端）呼叫共用程式碼，並轉發 NeoForge 事件（client tick、聊天、GUI 與畫面繪製、關閉遊戲）。modId 是 `abmpt_advanceddummy`（FML 不允許連字號），`neoforge.mods.toml` 以 `namespace = "abmpt-advanceddummy"` 保留資源與設定路徑。`platform/Platform` 包住載入器相依的設定目錄。
-- **本機位址**：NeoForge 設定 `java.net.preferIPv6Addresses=system`，`InetAddress.getLoopbackAddress()` 可能回傳 `::1`，所以 `McpHttpServer` 明確綁定 `127.0.0.1`。
+- **本機位址**：NeoForge 設定 `java.net.preferIPv6Addresses=system`，`InetAddress.getLoopbackAddress()` 可能回傳 `::1`，所以 `McpHttpServer` 明確綁定設定的位址（預設 `127.0.0.1`）。
 - 26.x 的 Minecraft 不再混淆，直接以 Mojang 的名稱編譯；mixin 也不需要 refmap。MixinExtras 不在編譯 classpath，mixin 只用 `@Inject`／`@Redirect`／`@Accessor`／`@Invoker`；accessor 方法名稱加 `advanceddummy$` 前綴。
 
 ## 目錄

@@ -1,6 +1,6 @@
 # Development Guide
 
-> Last modified: 2026-12-10 | Base commit: 135e219
+> Last modified: 2026-12-10 | Base commit: eeb3e47
 
 English | [繁體中文](PROJECT-DEV.zh-TW.md)
 
@@ -9,7 +9,7 @@ See also: [MCP tools](MCP-TOOLS.md). When adding or changing a tool, update both
 ## Architecture
 
 ```
-AI client ──HTTP POST /mcp (JSON-RPC, 127.0.0.1 + Bearer token)──► McpHttpServer (Netty)
+AI client ──HTTP POST /mcp (JSON-RPC, bindAddress + Bearer token)──► McpHttpServer (Netty)
                                                              │ virtual threads
                                                              ▼
                                                        McpProtocol ──► tools/*
@@ -26,7 +26,7 @@ ClientTickEvent.Pre ──► Movement (re-presses the movement keys every tick,
 
 - **Own MCP implementation** instead of the official Java SDK (which brings about 9.6 MB of Jackson, Reactor and Jetty). Tools only; sessionless Streamable HTTP: one JSON-RPC message per POST answered directly with `application/json`, 202 for notifications, 405 for GET.
 - **HTTP on Netty**: Minecraft already ships `netty-codec-http`, while the launcher's bundled Java may lack `jdk.httpserver`.
-- **Security**: bound to `127.0.0.1` only; the token is compared in constant time after SHA-256; `Host` must be localhost with this server's port and `Origin`, if present, must be local (against DNS rebinding); 1 MB body limit. The token is never logged.
+- **Security**: bound to `bindAddress` (default `127.0.0.1`; an IP literal, never resolved through DNS); `HttpGuard.clientOk` closes connections from sources that are not this computer (loopback, the bind address, own adapter addresses) or in `allowedClients` as soon as they connect, logging each address once; the token is compared in constant time after SHA-256; `Host` must be localhost with this server's port, or, when bound to a non-loopback address, any IP literal with the port (host names are refused, against DNS rebinding); `Origin`, if present, follows the same rule; 1 MB body limit. The token is never logged. A non-loopback bind address logs a warning because the token travels as plain HTTP; the settings screen shows it in red.
 - **Threads**: game state may only be touched on the client thread, so tools queue work with `ClientThread.call` and wait (10-second timeout); waiting for messages, `settleMs` and similar run on MCP's virtual threads without blocking the game.
 - **Window brand**: `WindowBrandMixin` replaces the icon set in `Window.setIcon(PackMetadataResources, IconSet)` with ours through the private `setIcon(List)` (`WindowAccessor`) and remembers the vanilla source. `window.properties` has separate `icon` and `title` conditions (`ALWAYS`, `MCP_RUNNING`, `MCP_MODE`, `OFF`); `WindowBrand.tick` re-applies the icon only when the wanted one changes (vanilla, built-in, or `custom-icon.png` keyed by size and modification time) and calls `updateTitle` only when the suffix changes. `WindowTitleMixin` appends the suffix to `Minecraft.createTitle`. Custom icons are checked (PNG signature, square, 16-1024 px, 4 MB) with `NativeImage` before use; `SettingsScreen.onFilesDrop` imports a dropped PNG and `Blaze3D.openPath` opens the folder. The settings are read lazily through `Platform.configDir()` because the icon is set before the mod initializes.
 - **Background mode**: a master switch plus the parts in `background.properties`. Mixins cancel `Minecraft.pauseIfInactive` (auto-pause when unfocused); cancel `MouseHandler.grabMouse` (automatic mouse grab) except within 0.5 seconds of the user's own key press or click; make `SoundEngine.calculateVolume` return 0 (always or only while unfocused); and hide toasts. In memory only; `options.txt` is not changed.
@@ -36,7 +36,7 @@ ClientTickEvent.Pre ──► Movement (re-presses the movement keys every tick,
 - **Settings screen is for the user only**: `ScreenTools` refuses to operate `SettingsScreen`, so the AI cannot turn MCP off, change the port or turn off the privacy protection.
 - **Plain text first**: screens are read element by element as text (`ScreenTools` walks the `Screen`'s renderables / children); buttons are pressed through `onPress` with Enter and text fields filled with `setValue`, the same path as a player's input. Screenshots are only for when the look matters.
 - **NeoForge**: the entry point `neoforge/AdvancedDummyNeoForge` (`@Mod`, client only) calls the shared code and forwards NeoForge events (client ticks, chat, GUI and screen rendering, shutdown). The modId is `abmpt_advanceddummy` (FML does not allow hyphens); `namespace = "abmpt-advanceddummy"` in `neoforge.mods.toml` keeps the resource and config paths. `platform/Platform` wraps the loader-specific config directory.
-- **Loopback**: NeoForge sets `java.net.preferIPv6Addresses=system`, so `InetAddress.getLoopbackAddress()` may return `::1`; `McpHttpServer` binds `127.0.0.1` explicitly.
+- **Loopback**: NeoForge sets `java.net.preferIPv6Addresses=system`, so `InetAddress.getLoopbackAddress()` may return `::1`; `McpHttpServer` binds the configured address (default `127.0.0.1`) explicitly.
 - Minecraft 26.x is no longer obfuscated: the code compiles against Mojang's names and mixins need no refmap. MixinExtras is not on the compile classpath, so mixins only use `@Inject` / `@Redirect` / `@Accessor` / `@Invoker`; accessor methods are prefixed `advanceddummy$`.
 
 ## Layout

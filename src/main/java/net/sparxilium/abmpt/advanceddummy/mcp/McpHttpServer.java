@@ -41,7 +41,7 @@ import java.util.function.Consumer;
 /**
  * 以 Netty（Minecraft 本身附帶）提供 MCP Streamable HTTP，無 session：
  * 每個 POST /mcp 是一則 JSON-RPC 訊息，回應以 application/json 直接回傳，不使用 SSE。
- * 只綁定 127.0.0.1。工具在獨立的執行緒池執行，不佔用 Netty 的 I/O 執行緒。
+ * 綁定設定的位址（預設 127.0.0.1），來源不在白名單上的連線一建立就關閉。工具在獨立的執行緒池執行，不佔用 Netty 的 I/O 執行緒。
  */
 public final class McpHttpServer {
     private static final int MAX_BODY = 1024 * 1024;
@@ -56,9 +56,19 @@ public final class McpHttpServer {
     private EventLoopGroup group;
     private Channel channel;
 
+    private final InetAddress bind;
+    /** 已經記過 log 的被拒來源（同一個來源只記一次，避免洗版）。 */
+    private final java.util.Set<InetAddress> rejected = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 只綁定 127.0.0.1。 */
     public McpHttpServer(McpProtocol protocol, HttpGuard guard, int port, Consumer<String> log) {
+        this(protocol, guard, HttpGuard.parseIp("127.0.0.1"), port, log);
+    }
+
+    public McpHttpServer(McpProtocol protocol, HttpGuard guard, InetAddress bind, int port, Consumer<String> log) {
         this.protocol = protocol;
         this.guard = guard;
+        this.bind = bind;
         this.port = port;
         this.log = log;
     }
@@ -83,15 +93,9 @@ public final class McpHttpServer {
                                 .addLast(new Handler());
                     }
                 });
-        // 明確綁定 IPv4 127.0.0.1：getLoopbackAddress() 在偏好 IPv6 的 JVM（例如部分啟動器）會回傳 ::1，
-        // 導致連 127.0.0.1 的用戶端被拒絕。
-        InetAddress loopback;
-        try {
-            loopback = InetAddress.getByAddress("127.0.0.1", new byte[] {127, 0, 0, 1});
-        } catch (java.net.UnknownHostException e) {
-            throw new IllegalStateException(e); // 位址長度固定為 4，不會發生
-        }
-        channel = b.bind(new InetSocketAddress(loopback, port)).sync().channel();
+        // 明確綁定設定的位址（預設 IPv4 127.0.0.1）：getLoopbackAddress() 在偏好 IPv6 的 JVM（例如部分啟動器）
+        // 會回傳 ::1，導致連 127.0.0.1 的用戶端被拒絕。
+        channel = b.bind(new InetSocketAddress(bind, port)).sync().channel();
     }
 
     public void stop() {
@@ -102,6 +106,20 @@ public final class McpHttpServer {
     }
 
     private final class Handler extends SimpleChannelInboundHandler<FullHttpRequest> {
+        /** 連線一建立就檢查來源：不在白名單上的直接關閉，不讀任何資料。 */
+        @Override
+        public void channelActive(ChannelHandlerContext ctx) throws Exception {
+            InetAddress remote = ctx.channel().remoteAddress() instanceof InetSocketAddress a ? a.getAddress() : null;
+            if (!guard.clientOk(remote)) {
+                if (remote != null && rejected.add(remote)) {
+                    log.accept("Rejected MCP connection from " + remote.getHostAddress() + " (not in allowedClients)");
+                }
+                ctx.close();
+                return;
+            }
+            super.channelActive(ctx);
+        }
+
         @Override
         protected void channelRead0(ChannelHandlerContext ctx, FullHttpRequest req) {
             boolean keepAlive = HttpUtil.isKeepAlive(req);

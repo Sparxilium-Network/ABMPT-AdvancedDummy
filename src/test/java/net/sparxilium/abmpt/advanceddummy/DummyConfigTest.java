@@ -26,4 +26,27 @@ class DummyConfigTest {
         Files.writeString(dir.resolve("config.properties"), "port=3411\n");
         assertFalse(DummyConfig.load(dir).mcpEnabled());
     }
+
+    @Test
+    void bindsToLoopbackByDefault(@TempDir Path dir) throws Exception {
+        DummyConfig c = DummyConfig.load(dir);
+        assertEquals("127.0.0.1", c.bindAddress());
+        assertEquals("", c.allowedClients());
+    }
+
+    @Test
+    void networkSettings(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("config.properties"), "bindAddress=192.168.1.20\nallowedClients=192.168.1.50 ,192.168.1.0/24\n");
+        DummyConfig c = DummyConfig.load(dir);
+        assertEquals("192.168.1.20", c.bindAddress());
+        assertEquals("192.168.1.50, 192.168.1.0/24", c.allowedClients());
+    }
+
+    @Test
+    void rejectsHostNamesAndBadNetworks(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve("config.properties"), "bindAddress=example.com\n");
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> DummyConfig.load(dir));
+        Files.writeString(dir.resolve("config.properties"), "allowedClients=10.0.0.0/40\n");
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class, () -> DummyConfig.load(dir));
+    }
 }

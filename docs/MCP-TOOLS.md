@@ -1,10 +1,10 @@
 # MCP Tools
 
-> Last modified: 2026-12-10 | Base commit: b775fb4
+> Last modified: 2026-12-10 | Base commit: eeb3e47
 
 English | [繁體中文](MCP-TOOLS.zh-TW.md)
 
-The server at `http://127.0.0.1:3410/mcp` provides the tools below. Names and parameters follow ABMPT-TestDummy where possible; every tool accepts a `bot` parameter and ignores it (one client is one player).
+The server at `http://127.0.0.1:3410/mcp` (or the configured bind address and port) provides the tools below. Names and parameters follow ABMPT-TestDummy where possible; every tool accepts a `bot` parameter and ignores it (one client is one player).
 
 See also: [Development guide](PROJECT-DEV.md).
 

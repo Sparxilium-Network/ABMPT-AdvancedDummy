@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.sparxilium.abmpt.advanceddummy.AdvancedDummyClient;
 import net.sparxilium.abmpt.advanceddummy.BackgroundMode;
+import net.sparxilium.abmpt.advanceddummy.DummyConfig;
 import net.sparxilium.abmpt.advanceddummy.McpService;
 import net.sparxilium.abmpt.advanceddummy.WindowBrand;
 import net.sparxilium.abmpt.advanceddummy.activity.ActivityConfig;
@@ -43,6 +44,8 @@ public final class SettingsScreen extends Screen {
     private int category;
     private boolean mcpEnabled;
     private String port;
+    private String bind;
+    private String allowed;
     private boolean background;
     private BackgroundMode.Options bg;
     private boolean blockMojang;
@@ -59,13 +62,15 @@ public final class SettingsScreen extends Screen {
     private int contentX;
     private int contentWidth;
     private int contentBottom;
-    private EditBox portBox;
+    private final java.util.List<EditBox> boxes = new java.util.ArrayList<>();
 
     public SettingsScreen(Screen lastScreen) {
         super(Component.translatable(KEY + "title"));
         this.lastScreen = lastScreen;
         mcpEnabled = mcp == null || mcp.enabled();
         port = Integer.toString(mcp == null ? 3410 : mcp.port());
+        bind = mcp == null ? "127.0.0.1" : mcp.bindAddress();
+        allowed = mcp == null ? "" : mcp.allowedClients();
         background = BackgroundMode.enabled();
         bg = BackgroundMode.options();
         blockMojang = PrivacyConfig.saved();
@@ -97,7 +102,7 @@ public final class SettingsScreen extends Screen {
         contentX = MARGIN + SIDEBAR + 6;
         contentWidth = Math.min(330, width - contentX - MARGIN);
         y = MARGIN;
-        portBox = null;
+        boxes.clear();
         if (category == 0) {
             y = section(y, "mcp");
             addRenderableWidget(new Label(contentX, y, contentWidth, ROW, this::status, this::statusColor, false));
@@ -105,16 +110,11 @@ public final class SettingsScreen extends Screen {
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "mcp.enabled"),
                     () -> onOff(mcpEnabled), () -> mcpEnabled ? FlatWidgets.ON : FlatWidgets.OFF, () -> mcpEnabled = !mcpEnabled));
             y += ROW;
-            Label portLabel = addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
-                    () -> Component.translatable(KEY + "mcp.port"), () -> FlatWidgets.TEXT, false));
-            portLabel.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.port.tooltip")));
-            portBox = new EditBox(font, contentX + contentWidth - 6 - 40, y + 5, 40, 10, Component.translatable(KEY + "mcp.port"));
-            portBox.setBordered(false);
-            portBox.setMaxLength(5);
-            portBox.setTextShadow(false);
-            portBox.setValue(port);
-            portBox.setResponder(v -> port = v);
-            addRenderableWidget(portBox);
+            y = editRow(y, "mcp.port", 40, 5, port, v -> port = v);
+            y = editRow(y, "mcp.bind", 110, 45, bind, v -> bind = v);
+            y = editRow(y, "mcp.allowed", 170, 400, allowed, v -> allowed = v);
+            // 綁定非本機位址時的紅字警告（依目前輸入的值）
+            addRenderableWidget(new Label(contentX, y, contentWidth, ROW, this::exposureWarning, () -> FlatWidgets.OFF, false));
             y += ROW;
             // 複製 MCP 設定：各家 AI 用戶端的格式不同
             for (McpClientConfig client : McpClientConfig.values()) {
@@ -213,6 +213,34 @@ public final class SettingsScreen extends Screen {
         apply = addRenderableWidget(new Flat(bx, by - 24, 80, Component.translatable(KEY + "apply"), () -> save()));
     }
 
+    /** 左邊是名稱、右邊是輸入框的一列。 */
+    private int editRow(int y, String key, int boxWidth, int maxLength, String value, java.util.function.Consumer<String> responder) {
+        Label label = addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
+                () -> Component.translatable(KEY + key), () -> FlatWidgets.TEXT, false));
+        label.setTooltip(Tooltip.create(Component.translatable(KEY + key + ".tooltip")));
+        EditBox box = new EditBox(font, contentX + contentWidth - 6 - boxWidth, y + 5, boxWidth, 10, Component.translatable(KEY + key));
+        box.setBordered(false);
+        box.setMaxLength(maxLength);
+        box.setTextShadow(false);
+        box.setValue(value);
+        box.setResponder(responder);
+        addRenderableWidget(box);
+        boxes.add(box);
+        return y + ROW;
+    }
+
+    /** 綁定位址不是本機時的警告；位址打錯時提示格式。 */
+    private Component exposureWarning() {
+        java.net.InetAddress a;
+        try {
+            a = net.sparxilium.abmpt.advanceddummy.mcp.HttpGuard.parseIp(bind);
+        } catch (IllegalArgumentException e) {
+            return Component.translatable(KEY + "mcp.bind.invalid");
+        }
+        if (a.isLoopbackAddress()) return Component.empty();
+        return Component.translatable(KEY + (a.isAnyLocalAddress() ? "mcp.bind.warnAll" : "mcp.bind.warn"));
+    }
+
     private int section(int y, String key) {
         addRenderableWidget(new Label(contentX, y, contentWidth, 16, () -> Component.translatable(KEY + key), () -> FlatWidgets.ACCENT, true));
         return y + 18;
@@ -244,7 +272,7 @@ public final class SettingsScreen extends Screen {
     }
 
     private void copy(McpClientConfig client) {
-        minecraft.keyboardHandler.setClipboard(client.format(mcp.port(), mcp.token()));
+        minecraft.keyboardHandler.setClipboard(client.format(mcp.url(), mcp.token()));
         message = Component.translatable(KEY + "mcp.copied", Component.translatable(KEY + "mcp.copy." + client.key));
         messageColor = FlatWidgets.ON;
     }
@@ -303,7 +331,7 @@ public final class SettingsScreen extends Screen {
 
     private Component status() {
         if (mcp == null) return Component.translatable(KEY + "mcp.status.noConfig");
-        if (mcp.running()) return Component.translatable(KEY + "mcp.status.running", "http://127.0.0.1:" + mcp.port() + "/mcp");
+        if (mcp.running()) return Component.translatable(KEY + "mcp.status.running", mcp.url());
         if (!mcp.enabled()) return Component.translatable(KEY + "mcp.status.disabled");
         return Component.translatable(KEY + "mcp.status.error", String.valueOf(mcp.error()));
     }
@@ -321,7 +349,8 @@ public final class SettingsScreen extends Screen {
         if (!bg.equals(BackgroundMode.options())) return true;
         if (!activity().equals(ActivityConfig.get())) return true;
         if (mcp == null) return false;
-        return mcpEnabled != mcp.enabled() || !port.trim().equals(Integer.toString(mcp.port()));
+        return mcpEnabled != mcp.enabled() || !port.trim().equals(Integer.toString(mcp.port()))
+                || !bind.trim().equals(mcp.bindAddress()) || !DummyConfig.normalizeAllowed(allowed).equals(mcp.allowedClients());
     }
 
     /** 存檔並套用；有錯誤時顯示在畫面上並回傳 false。 */
@@ -337,7 +366,16 @@ public final class SettingsScreen extends Screen {
             return false;
         }
         try {
-            if (mcp != null) mcp.apply(mcpEnabled, p, background);
+            if (mcp != null) {
+                try {
+                    DummyConfig.checkNetwork(bind, allowed);
+                } catch (IOException e) {
+                    message = Component.translatable(KEY + "mcp.network.invalid", e.getMessage());
+                    messageColor = FlatWidgets.OFF;
+                    return false;
+                }
+                mcp.apply(mcpEnabled, p, bind, allowed, background);
+            }
             else BackgroundMode.set(background);
             if (blockMojang != PrivacyConfig.saved()) PrivacyConfig.save(blockMojang);
             WindowBrand.Settings w = new WindowBrand.Settings(iconWhen, titleWhen);
@@ -362,9 +400,9 @@ public final class SettingsScreen extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, ICON, MARGIN + 6, MARGIN + 7, 0f, 0f, 24, 24, 256, 256, 256, 256);
         g.text(font, "ABMPT-AdvancedDummy", MARGIN + 36, MARGIN + 9, FlatWidgets.TEXT, false);
         g.text(font, AdvancedDummyClient.version, MARGIN + 36, MARGIN + 20, FlatWidgets.DIM, false);
-        // 埠號輸入框的底
-        if (portBox != null) {
-            g.fill(portBox.getX() - 4, portBox.getY() - 3, portBox.getRight() + 2, portBox.getBottom() + 1, 0x80000000);
+        // 輸入框的底
+        for (EditBox box : boxes) {
+            g.fill(box.getX() - 4, box.getY() - 3, box.getRight() + 2, box.getBottom() + 1, 0x80000000);
         }
     }
 

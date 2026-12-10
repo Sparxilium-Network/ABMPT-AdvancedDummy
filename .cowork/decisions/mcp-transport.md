@@ -12,3 +12,15 @@
 ## MCP 用戶端設定複製（2026-12-10，509dbf5）
 - 使用者提供 Codex 的 TOML 格式，要求複製更容易，Gemini CLI 也做。設定畫面有三列：Claude Code（`.mcp.json` 的 JSON）、Codex（`[mcp_servers.abmpt-advanced-dummy]`、`http_headers`、`startup_timeout_sec = 30`、`tool_timeout_sec = 120`）、Gemini CLI（`httpUrl`、`headers`、`timeout` 120000）。格式在 `ui/McpClientConfig`，有單元測試。
 - 複製的內容含 token，只放剪貼簿，不寫 log。
+
+## 綁定位址與來源白名單（2026-12-10，基於 eeb3e47）
+- 使用者問能不能自訂 MCP 綁定的 IP（例如 192.168.1.1）。原本的決定是「只綁 127.0.0.1，區網之後再談」，這次使用者決定：
+  - 綁定位址**自由輸入**（`config.properties` 的 `bindAddress`，設定畫面輸入框）。只接受 IP 字面值，不查 DNS。
+  - **允許 0.0.0.0**，但設定畫面紅字警告、log 也寫警告。
+  - **來源 IP 白名單**（`allowedClients`，IP 或 CIDR，逗號分隔，預設空）。這台電腦一律允許：loopback、綁定位址、自己網卡上的位址。
+  - **維持 HTTP**，顯示「token 以明文傳送」警告（自簽 HTTPS 各家 AI 用戶端都要另外設定，不做）。
+- 做法：`HttpGuard.clientOk` 在 Netty `channelActive` 檢查來源，不符合就關閉連線（不讀任何資料），同一個位址只記一次 log。綁定非本機位址時 `Host`／`Origin` 也接受 IP 字面值（主機名稱一律拒絕，仍可防 DNS rebinding）。綁定本機時檢查和以前相同。
+- 複製 MCP 設定的網址改用綁定位址；綁定 0.0.0.0 時用 127.0.0.1。
+- 設定畫面一樣只給使用者操作，AI 不能改綁定位址或白名單。
+- 實測（開發用客戶端，3411）：綁區網位址時沒有 token 回 401、有 token 正常、`Host: evil.example` 回 403、127.0.0.1 沒在監聽；綁 192.0.2.1（不在本機）啟動失敗並回報原因；綁 0.0.0.0 時 127.0.0.1 與區網位址都能連，log 有警告。單元測試涵蓋白名單、CIDR、Host 檢查與設定解析。
+- 未驗證：真正從另一台電腦連線被拒（本機的 WSL 連線經由本機虛擬網卡轉送，來源算這台電腦）；設定畫面新輸入框與紅字的外觀。

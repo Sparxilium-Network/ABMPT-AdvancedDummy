@@ -30,7 +30,7 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 
-/** 模組進入點：讀取設定、開始擷取訊息、啟動只綁定 127.0.0.1 的 MCP 服務。 */
+/** 模組進入點：讀取設定、開始擷取訊息、啟動 MCP 服務（預設只綁定 127.0.0.1）。 */
 public final class AdvancedDummyClient {
     public static final String MOD_ID = "abmpt-advanceddummy";
     /** 模組版本（設定畫面顯示用）。 */

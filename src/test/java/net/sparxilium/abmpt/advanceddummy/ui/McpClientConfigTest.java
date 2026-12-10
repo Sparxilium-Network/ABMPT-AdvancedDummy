@@ -13,7 +13,7 @@ class McpClientConfigTest {
 
     /** JSON 片段（結尾有逗號）包進大括號後要能解析。 */
     private static JsonObject entry(McpClientConfig c) {
-        String s = c.format(3410, TOKEN).strip();
+        String s = c.format("http://127.0.0.1:3410/mcp", TOKEN).strip();
         s = s.substring(0, s.length() - 1); // 去掉結尾逗號
         return JsonParser.parseString("{" + s + "}").getAsJsonObject().getAsJsonObject("abmpt-advanced-dummy");
     }
@@ -36,7 +36,7 @@ class McpClientConfigTest {
 
     @Test
     void codexMatchesConfigToml() {
-        String s = McpClientConfig.CODEX.format(3411, TOKEN);
+        String s = McpClientConfig.CODEX.format("http://127.0.0.1:3411/mcp", TOKEN);
         assertTrue(s.startsWith("[mcp_servers.abmpt-advanced-dummy]\n"));
         assertTrue(s.contains("url = \"http://127.0.0.1:3411/mcp\"\n"));
         assertTrue(s.contains("http_headers = { \"Authorization\" = \"Bearer " + TOKEN + "\" }\n"));
