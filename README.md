@@ -2,14 +2,14 @@
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: 4d3f4cf
+> Last modified: 2026-12-10 | Base commit: b775fb4
 
 English | [繁體中文](README.zh-TW.md)
 
 > [!WARNING]
 > **Proof of concept. Do not use in production.** The mod lets a local AI play the game as you through MCP (chat, run commands, click GUIs, take screenshots). The server only listens on `127.0.0.1` and requires a token, but any local program with the token can control this client. Use it only in a development and test environment.
 
-Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (Claude Code, Codex CLI, Gemini CLI and others) can do plugin acceptance tests as a real player. Tool names and parameters follow [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy), so the same test scripts run on both. It also does what TestDummy cannot: read and operate any screen as plain text (server dialogs, anvil rename, confirm, disconnect, death, books), walk with the movement keys, record the sounds and particles the server plays, full item components, player effects and attributes, more GUI click modes, and screenshots.
+Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (Claude Code, Codex CLI, Gemini CLI and others) can do plugin acceptance tests as a real player. Tool names and parameters follow [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy), so the same test scripts run on both. It also does what TestDummy cannot: read and operate any screen as plain text (server dialogs, anvil rename, confirm, disconnect, death, books), walk with the movement keys along a found path (optionally digging through leaves and soft blocks) and pick up drops, craft with the recipe book or by hand, read furnaces, brewing stands, enchanting tables and other special menus as text, explain why a block could not be placed, record the sounds and particles the server plays, full item components, player effects and attributes, more GUI click modes, and screenshots.
 
 - Supported: Minecraft **26.3**, NeoForge 26.3.0 or later (26.3.x). Other server versions are handled by ViaVersion on the server. The older Fabric version is kept on the `legacy/fabric` branch and is no longer maintained.
 - Unsigned chat (built in, replaces No Chat Reports): the chat-signing key is never fetched, so chat messages and commands are sent unsigned, and the "Not Secure" / "Modified" chat markers and the "chat messages can't be verified" toast are hidden. Servers that enforce secure chat (`enforce-secure-profile=true` in online mode) may refuse chat from this client.

@@ -2,14 +2,14 @@
 
 # ABMPT-AdvancedDummy
 
-> 最後修改：2026-12-10 ｜ 基於 commit：4d3f4cf
+> 最後修改：2026-12-10 ｜ 基於 commit：b775fb4
 
 [English](README.md) ｜ 繁體中文
 
 > [!WARNING]
 > **概念驗證（POC）階段，請勿用於生產環境。** 模組會讓本機的 AI 透過 MCP 以你的玩家身分操作遊戲（聊天、執行指令、點擊 GUI、截圖）。服務只綁定 `127.0.0.1` 並需要 token，但任何拿到 token 的本機程式都能操作這個客戶端。請只在開發用的測試環境中使用。
 
-在真正的 Minecraft 客戶端（NeoForge）裡提供 MCP 服務，讓 AI（Claude Code、Codex CLI、Gemini CLI 等）以真實玩家的身分驗收插件。工具名稱與參數沿用 [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy)，同一份驗收劇本兩邊都能跑；另外提供 TestDummy 做不到的功能：以純文字讀取與操作任何畫面（伺服器 Dialog、鐵砧改名、確認、斷線、死亡、書本）、用按鍵走路、記錄伺服器播放的音效與粒子、物品完整 components、玩家效果與屬性、更多 GUI 點擊方式，以及截圖。
+在真正的 Minecraft 客戶端（NeoForge）裡提供 MCP 服務，讓 AI（Claude Code、Codex CLI、Gemini CLI 等）以真實玩家的身分驗收插件。工具名稱與參數沿用 [ABMPT-TestDummy](https://github.com/Sparxilium-Network/ABMPT-TestDummy)，同一份驗收劇本兩邊都能跑；另外提供 TestDummy 做不到的功能：以純文字讀取與操作任何畫面（伺服器 Dialog、鐵砧改名、確認、斷線、死亡、書本）、用按鍵沿著找到的路線走路（可選擇挖開樹葉等軟方塊）與撿起掉落物、用配方書或手動合成、以文字讀取熔爐、釀造台、附魔台等特殊介面、說明方塊放不下去的原因、記錄伺服器播放的音效與粒子、物品完整 components、玩家效果與屬性、更多 GUI 點擊方式，以及截圖。
 
 - 支援版本：Minecraft **26.3**、NeoForge 26.3.0 以上（26.3.x）。伺服器版本不同時由伺服器端的 ViaVersion 處理。舊的 Fabric 版保留在 `legacy/fabric` 分支，不再維護。
 - 聊天不簽章（內建，取代 No Chat Reports）：完全不取聊天簽章金鑰，聊天與指令都不帶簽章送出；隱藏聊天訊息旁的「不安全」「已修改」標記與「無法驗證聊天訊息」提示。強制安全聊天的伺服器（正版模式且 `enforce-secure-profile=true`）可能會拒絕這個客戶端的聊天。

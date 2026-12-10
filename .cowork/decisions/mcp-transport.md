@@ -8,3 +8,7 @@
 - 安全：只綁 127.0.0.1（使用者決定，區網之後再談）；Bearer token 第一次啟動時以 SecureRandom 產生，格式 `abmpt-advanced_` + 32 bytes hex（2026-12-10 使用者指定前綴，方便辨認與秘密掃描；舊的純 hex token 不自動更換、仍有效），存在 `config/abmpt-advanceddummy/token`；比對用 SHA-256 + `MessageDigest.isEqual`；`Host` 必須是本機加本服務埠號、`Origin` 有的話必須是本機（防 DNS rebinding）；body 上限 1 MB；token 不寫 log（log 只寫 token 檔案路徑）。
 - 遊戲內設定畫面（使用者要求，2026-12-10）：放在原版「選項」畫面的按鈕（不依賴 Mod Menu）；MCP 開關與埠號按「套用」當場重新啟動服務（`McpService`；`McpHttpServer.stop` 等到 socket 與事件迴圈都關閉，否則同一個埠馬上重新綁定會失敗，有單元測試）；「複製 MCP 設定」把含 token 的 `.mcp.json` 片段放進剪貼簿（使用者選擇可以複製，token 不顯示在畫面上）；封鎖 Mojang 服務改了要重開。MCP 工具不能操作這個畫面（安全）。
 - 工具在虛擬執行緒執行，遊戲狀態一律透過 `ClientThread.call` 排到 client 主執行緒（逾時 10 秒）。
+
+## MCP 用戶端設定複製（2026-12-10，509dbf5）
+- 使用者提供 Codex 的 TOML 格式，要求複製更容易，Gemini CLI 也做。設定畫面有三列：Claude Code（`.mcp.json` 的 JSON）、Codex（`[mcp_servers.abmpt-advanced-dummy]`、`http_headers`、`startup_timeout_sec = 30`、`tool_timeout_sec = 120`）、Gemini CLI（`httpUrl`、`headers`、`timeout` 120000）。格式在 `ui/McpClientConfig`，有單元測試。
+- 複製的內容含 token，只放剪貼簿，不寫 log。

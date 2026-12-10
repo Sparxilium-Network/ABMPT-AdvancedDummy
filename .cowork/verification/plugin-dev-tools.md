@@ -19,7 +19,7 @@
 | 書 | `edit-book` 兩頁 → `read-book`；加 `title` 簽名 → `read-book`；拿成書右鍵 → `get-screen` → 按 Done | 都正確，作者 AdvDummy、世代 0 |
 | Dialog | multi_action：text、boolean、number_range、single_option、兩個動作 | 全部讀成文字；四種輸入都能填；按 Buy 後出現原版的指令確認畫面（`say` 需要簽章），也能讀與按 Back |
 | 鐵砧 | 放入圓石，`fill-screen` 改名 | 伺服器回傳改名後的結果，花費 1 級 |
-| 移動 | `move-to` 衝刺 7 格、`press-keys` 跳、後退＋蹲 | 抵達、會移動。測試平台很小，後退時掉下去摔死（工具不會避開邊緣，已寫進說明） |
+| 移動 | `move-to` 衝刺 7 格、`press-keys` 跳、後退＋蹲 | 抵達、會移動。測試平台很小，後退時掉下去摔死（當時工具不會避開邊緣；b775fb4 起 `move-to` 預設尋路，不會走下超過三格的落差，`press-keys` 仍不檢查） |
 | 死亡畫面 | 摔死後 `get-screen`、按 Respawn | 死因、按鈕正確，收到 respawn 事件 |
 | 斷線畫面 | 主控台 kick | 標題與踢出原因、Back to Server List。第一版不在世界中時 `get-screen` 出錯（NullPointerException），已修正 |
 

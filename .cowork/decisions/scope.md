@@ -1,5 +1,7 @@
 # 專案範圍
 
+> 現況（2026-12-10，b775fb4）：載入器改為 NeoForge（見 `decisions/neoforge.md`），No Chat Reports 已改為自寫的 `chat/`（見 `decisions/chat.md`），版本 1.0.1-SNAPSHOT。下面提到 Fabric 的部分是當時的紀錄。
+
 2026-12-10 ｜ 基於 commit：4b37242
 
 - 定位：ABMPT-TestDummy（mineflayer）的「驗收軌」。在真實的 Fabric 客戶端裡提供 MCP，補上 TestDummy 做不到的事（截圖、原生協定、客戶端實際排版、dialog、書本、資源包）。使用者決定：以 TestDummy 為基礎，增加它做不到的功能。

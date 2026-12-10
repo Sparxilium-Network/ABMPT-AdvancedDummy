@@ -1,6 +1,6 @@
 # MCP 工具一覽
 
-> 最後修改：2026-12-10 ｜ 基於 commit：4b37242
+> 最後修改：2026-12-10 ｜ 基於 commit：b775fb4
 
 [English](MCP-TOOLS.md) ｜ 繁體中文
 
@@ -14,7 +14,7 @@
 - **正規表示式**：`match`／`expect` 使用 **Java** 正規表示式（TestDummy 是 JavaScript，一般寫法相同），比對去掉顏色後的純文字。
 - **訊息紀錄**：最多 500 筆，類型 `chat`、`system`、`actionbar`、`title`、`subtitle`、`event`（spawn、disconnected、death、respawn、kick，以及右上角提示 `toast [advancement/task] 標題: 說明`、`toast [tutorial] ...`、`toast [recipe] New recipes unlocked: Stone Bricks (minecraft:stone_bricks)`（同一個 tick 解鎖的配方合併成一則）、`toast [system] ...`）。`send-chat`／`run-command` 回傳的 `cursor` 可以當作 `sinceId`。
 - **按鈕**：有點擊、懸停或 insertion 的訊息，會在下方列出 `button [n] "文字" run_command /x (hover: ...)`。
-- **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
+- **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`、`pickup-nearby`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
 - **像玩家一樣**：`move-to`／`press-keys` 用按鍵走路（`move-to` 會在已載入範圍內尋路繞過障礙，遠距離可用 `run-command tp`）。對方塊與實體的動作會先轉頭看向目標，並照玩家的觸及距離（生存 3／4.5 格，創造 5 格）與視線檢查；超出或被擋住時回報原因，不會像作弊一樣直接送封包。
 - **純文字優先**：畫面（Dialog、鐵砧、確認、斷線、死亡、書本）用 `get-screen` 讀成文字，不需要截圖；`screenshot` 只在要看畫面外觀時使用。
 - **聊天長度**：`send-chat`、`run-command`、`click-chat` 送出的內容最多 256 字（含開頭的 `/`），和聊天欄相同；超過時伺服器會斷線，所以直接回錯誤。很長的設定指令請從伺服器主控台執行。

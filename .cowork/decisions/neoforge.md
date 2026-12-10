@@ -1,4 +1,6 @@
-# NeoForge 原型（neoforge 分支）
+# NeoForge（原型，後轉為主線）
+
+> 現況（2026-12-10，b775fb4）：NeoForge 是 `main` 主線，Fabric 版在 `legacy/fabric` 分支凍結。下面「決定」一節是原型當時的紀錄。
 
 日期：2026-12-10，基準 commit：a12fb9f（main 的扁平設定畫面）
 

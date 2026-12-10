@@ -1,6 +1,6 @@
 # MCP Tools
 
-> Last modified: 2026-12-10 | Base commit: 4b37242
+> Last modified: 2026-12-10 | Base commit: b775fb4
 
 English | [繁體中文](MCP-TOOLS.zh-TW.md)
 
@@ -14,7 +14,7 @@ See also: [Development guide](PROJECT-DEV.md).
 - **Regular expressions**: `match` / `expect` use **Java** regular expressions (TestDummy uses JavaScript; common patterns are the same) and match plain text without colors.
 - **Message log**: up to 500 entries of type `chat`, `system`, `actionbar`, `title`, `subtitle` or `event` (spawn, disconnected, death, respawn, kick, and toasts such as `toast [advancement/task] Title: description`, `toast [tutorial] ...`, `toast [recipe] New recipes unlocked: Stone Bricks (minecraft:stone_bricks)` (recipes unlocked in the same tick are merged into one entry) and `toast [system] ...`). The `cursor` returned by `send-chat` / `run-command` can be passed as `sinceId`.
 - **Buttons**: messages with click, hover or insertion are followed by lines like `button [n] "text" run_command /x (hover: ...)`.
-- **`format`**: tools that return text (`run-command`, `read-chat`, `wait-for-message`, `click-chat`, `list-inventory`, `get-window`, `click-window`, `get-hud`, `interact-*`, `use-item`, `trade`, `fish`, `list-entities`, `get-screen`, `click-screen`, `fill-screen`, `read-book`, `edit-book`, `move-to`, `press-keys`) accept `format`: `plain` (default) or `tagged`, which marks colors and styles with tags such as `<gold>` and `<bold>` (a literal `<` is written `\<`).
+- **`format`**: tools that return text (`run-command`, `read-chat`, `wait-for-message`, `click-chat`, `list-inventory`, `get-window`, `click-window`, `get-hud`, `interact-*`, `use-item`, `trade`, `fish`, `list-entities`, `get-screen`, `click-screen`, `fill-screen`, `read-book`, `edit-book`, `move-to`, `press-keys`, `pickup-nearby`) accept `format`: `plain` (default) or `tagged`, which marks colors and styles with tags such as `<gold>` and `<bold>` (a literal `<` is written `\<`).
 - **Like a player**: `move-to` / `press-keys` walk with the movement keys (`move-to` finds a path around obstacles within the loaded area; use `run-command tp` for long distances). Actions on blocks and entities turn the player toward the target first and check reach (3 / 4.5 blocks in survival, 5 in creative) and line of sight like a real player; when out of reach or blocked they report why instead of sending packets like a cheat.
 - **Plain text first**: screens (dialogs, anvil, confirm, disconnect, death, books) are read as text with `get-screen`, without screenshots; use `screenshot` only when the look of the screen matters.
 - **Chat length**: `send-chat`, `run-command` and `click-chat` send at most 256 characters (including the leading `/`), like the chat box; longer input makes the server disconnect the player, so these tools return an error instead. Run long setup commands from the server console.
