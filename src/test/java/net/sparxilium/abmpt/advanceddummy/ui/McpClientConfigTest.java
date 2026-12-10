@@ -35,6 +35,20 @@ class McpClientConfigTest {
     }
 
     @Test
+    void antigravityIsCompleteMcpConfigJson() {
+        String s = McpClientConfig.ANTIGRAVITY.format("http://127.0.0.1:3410/mcp", TOKEN);
+        JsonObject root = JsonParser.parseString(s).getAsJsonObject();
+        assertEquals(1, root.size());
+        JsonObject e = root.getAsJsonObject("mcpServers").getAsJsonObject("abmpt-advanced-dummy");
+        assertEquals("http://127.0.0.1:3410/mcp", e.get("serverUrl").getAsString());
+        assertEquals("Bearer " + TOKEN, e.getAsJsonObject("headers").get("Authorization").getAsString());
+        assertEquals(120, e.get("timeoutSeconds").getAsInt());
+        assertEquals(false, e.get("disabled").getAsBoolean());
+        // Antigravity 不支援 Gemini CLI 的 httpUrl／毫秒 timeout
+        assertTrue(!e.has("httpUrl") && !e.has("url") && !e.has("timeout"));
+    }
+
+    @Test
     void codexMatchesConfigToml() {
         String s = McpClientConfig.CODEX.format("http://127.0.0.1:3411/mcp", TOKEN);
         assertTrue(s.startsWith("[mcp_servers.abmpt-advanced-dummy]\n"));

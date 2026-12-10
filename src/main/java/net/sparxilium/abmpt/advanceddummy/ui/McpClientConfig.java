@@ -40,6 +40,29 @@ public enum McpClientConfig {
                       "timeout": 120000
                     },""".formatted(url, token);
         }
+    },
+    /**
+     * Google Antigravity：完整的 mcp_config.json 內容（workspace 的 .agents/mcp_config.json 或全域的
+     * ~/.gemini/config/mcp_config.json）。和 Gemini CLI 不同：網址用 serverUrl（httpUrl 不支援），逾時是 timeoutSeconds（秒）。
+     */
+    ANTIGRAVITY("antigravity") {
+        @Override
+        public String format(String url, String token) {
+            return """
+                    {
+                      "mcpServers": {
+                        "abmpt-advanced-dummy": {
+                          "serverUrl": "%s",
+                          "headers": {
+                            "Authorization": "Bearer %s"
+                          },
+                          "timeoutSeconds": 120,
+                          "disabled": false
+                        }
+                      }
+                    }
+                    """.formatted(url, token);
+        }
     };
 
     /** 翻譯鍵的後綴。 */

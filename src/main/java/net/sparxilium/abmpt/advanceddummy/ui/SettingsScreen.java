@@ -116,13 +116,17 @@ public final class SettingsScreen extends Screen {
             // 綁定非本機位址時的紅字警告（依目前輸入的值）
             addRenderableWidget(new Label(contentX, y, contentWidth, 24, this::exposureWarning, () -> FlatWidgets.OFF, false));
             y += 24; // 警告可能換成兩行
-            // 複製 MCP 設定：各家 AI 用戶端的格式不同
-            for (McpClientConfig client : McpClientConfig.values()) {
-                Row copy = addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "mcp.copy." + client.key),
+            // 複製 MCP 設定：各家 AI 用戶端的格式不同；兩欄排列，避免碰到右下角的「套用」「完成」
+            McpClientConfig[] clients = McpClientConfig.values();
+            int half = (contentWidth - 4) / 2;
+            for (int i = 0; i < clients.length; i++) {
+                McpClientConfig client = clients[i];
+                int cx = contentX + (i % 2) * (half + 4);
+                Row copy = addRenderableWidget(new Row(cx, y, half, Component.translatable(KEY + "mcp.copy." + client.key),
                         () -> Component.translatable(KEY + "mcp.copy"), () -> FlatWidgets.ACCENT, () -> copy(client)));
                 copy.setTooltip(Tooltip.create(Component.translatable(KEY + "mcp.copy." + client.key + ".tooltip")));
                 copy.active = mcp != null;
-                y += ROW;
+                if (i % 2 == 1 || i == clients.length - 1) y += ROW;
             }
         } else if (category == 1) {
             y = section(y, "activity");

@@ -2,7 +2,7 @@
 
 # ABMPT-AdvancedDummy
 
-> 最後修改：2026-12-10 ｜ 基於 commit：605dcc4
+> 最後修改：2026-12-10 ｜ 基於 commit：effe049
 
 [English](README.md) ｜ 繁體中文
 
@@ -32,9 +32,10 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`（或你設定的綁定位址，見下
 
 | 列 | 貼到哪裡 |
 |---|---|
-| Claude Code 設定 | `.mcp.json` 的 `mcpServers` |
-| Codex 設定 | `~/.codex/config.toml`（`[mcp_servers.abmpt-advanced-dummy]` 區段，含 `tool_timeout_sec = 120`） |
-| Gemini CLI 設定 | Gemini CLI `settings.json` 的 `mcpServers`（`httpUrl`、`timeout` 120000 毫秒） |
+| Claude Code | `.mcp.json` 的 `mcpServers` |
+| Codex | `~/.codex/config.toml`（`[mcp_servers.abmpt-advanced-dummy]` 區段，含 `tool_timeout_sec = 120`） |
+| Gemini CLI | Gemini CLI `settings.json` 的 `mcpServers`（`httpUrl`、`timeout` 120000 毫秒）；不適用於 Antigravity |
+| Antigravity | Google Antigravity 完整的 `mcp_config.json`（`serverUrl`、`timeoutSeconds` 120），見下方 |
 
 或者自己寫，把 token 放在環境變數：
 
@@ -52,9 +53,38 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`（或你設定的綁定位址，見下
 
 含 token 的檔案不要提交到版本控制（`.mcp.json` 請加進 `.gitignore`）。
 
+#### Google Antigravity
+
+Antigravity 不吃 Gemini CLI 的格式：網址要用 `serverUrl`（不是 `httpUrl`），逾時是 `timeoutSeconds`，單位是秒（不是毫秒的 `timeout`）。**Antigravity** 那一列會複製完整的 `mcp_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "abmpt-advanced-dummy": {
+      "serverUrl": "http://127.0.0.1:3410/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      },
+      "timeoutSeconds": 120,
+      "disabled": false
+    }
+  }
+}
+```
+
+位址、埠號與 token 都是目前 MCP 服務的實際值。放的位置三選一：
+
+1. **單一 workspace、還沒有設定檔（建議）**：在 workspace 根目錄建立 `.agents` 資料夾，把複製的內容存成 `.agents/mcp_config.json`。只對這個 workspace 有效。
+2. **單一 workspace、已經有 `.agents/mcp_config.json`**：不要覆蓋。只把 `"abmpt-advanced-dummy": { … }` 這一項貼進既有的 `mcpServers` 物件（前一項後面要補逗號），其他伺服器保留。
+3. **所有 workspace**：用同樣的方式合併進全域的 `~/.gemini/config/mcp_config.json`（Windows 是 `%USERPROFILE%\.gemini\config\mcp_config.json`）。會影響所有專案，建議優先用 1 或 2。
+
+接著在 Antigravity 重新載入 MCP 伺服器（或重開），應該會列出 42 個工具。檔案裡有 token，記得把 `.agents/mcp_config.json` 加進 workspace 的 `.gitignore`。
+
+**授權提示**：Antigravity 預設每次呼叫 MCP 工具都會詢問。只想對這個伺服器不再詢問，在 Antigravity 自己的權限設定加入 allow 規則 `mcp(abmpt-advanced-dummy/*)`（App：Settings → General → Global Permissions；CLI：它的權限設定）。Antigravity 沒有文件記載 workspace 層級的權限檔，所以這個模組不會寫入。不要用 `mcp(*)` 這類更寬的規則，那會連其他 MCP 伺服器一起放行。
+
 ### 遊戲內設定
 
-標題畫面圖示列最後面的 ABMPT 圖示按鈕（在模組、好友、語言、協助工具旁邊）、「選項」畫面最下面的「ABMPT-AdvancedDummy…」，或 NeoForge 模組清單的「設定」按鈕，都會開啟扁平深色的設定畫面，左側分四類。**MCP 服務**：狀態（執行中的位址，或埠被占用等原因）、MCP 開關、埠號、綁定位址、允許的來源、Claude Code／Codex／Gemini CLI 的複製按鈕。**AI 動作**：動作紀錄、在聊天欄說明動作、輸入鎖定（見下方）。**客戶端**：背景模式、封鎖 Mojang 服務。**視窗**：何時替換視窗圖示與標題、自訂圖示（見下方）。點一下設定列就會切換或輪替，「套用」與「完成」在右下角。除了封鎖 Mojang 服務要重新啟動遊戲，其他按「套用」或「完成」當場生效。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
+標題畫面圖示列最後面的 ABMPT 圖示按鈕（在模組、好友、語言、協助工具旁邊）、「選項」畫面最下面的「ABMPT-AdvancedDummy…」，或 NeoForge 模組清單的「設定」按鈕，都會開啟扁平深色的設定畫面，左側分四類。**MCP 服務**：狀態（執行中的位址，或埠被占用等原因）、MCP 開關、埠號、綁定位址、允許的來源、Claude Code／Codex／Gemini CLI／Google Antigravity 的複製按鈕。**AI 動作**：動作紀錄、在聊天欄說明動作、輸入鎖定（見下方）。**客戶端**：背景模式、封鎖 Mojang 服務。**視窗**：何時替換視窗圖示與標題、自訂圖示（見下方）。點一下設定列就會切換或輪替，「套用」與「完成」在右下角。除了封鎖 Mojang 服務要重新啟動遊戲，其他按「套用」或「完成」當場生效。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
 
 設定存在 `config/abmpt-advanceddummy/config.properties`：
 

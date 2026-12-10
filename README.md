@@ -2,7 +2,7 @@
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: 605dcc4
+> Last modified: 2026-12-10 | Base commit: effe049
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -32,9 +32,10 @@ The easiest way: in the game, open Options → ABMPT-AdvancedDummy… and click 
 
 | Row | Paste into |
 |---|---|
-| Claude Code config | `mcpServers` in `.mcp.json` |
-| Codex config | `~/.codex/config.toml` (a `[mcp_servers.abmpt-advanced-dummy]` section with `tool_timeout_sec = 120`) |
-| Gemini CLI config | `mcpServers` in Gemini CLI `settings.json` (`httpUrl`, `timeout` 120000 ms) |
+| Claude Code | `mcpServers` in `.mcp.json` |
+| Codex | `~/.codex/config.toml` (a `[mcp_servers.abmpt-advanced-dummy]` section with `tool_timeout_sec = 120`) |
+| Gemini CLI | `mcpServers` in Gemini CLI `settings.json` (`httpUrl`, `timeout` 120000 ms); not for Antigravity |
+| Antigravity | A complete `mcp_config.json` for Google Antigravity (`serverUrl`, `timeoutSeconds` 120), see below |
 
 Or write it yourself and keep the token in an environment variable:
 
@@ -52,9 +53,38 @@ Or write it yourself and keep the token in an environment variable:
 
 Never commit a file that contains the token (add `.mcp.json` to `.gitignore`).
 
+#### Google Antigravity
+
+Antigravity does not read the Gemini CLI format: it needs `serverUrl` (not `httpUrl`) and `timeoutSeconds` in seconds (not `timeout` in milliseconds). The **Antigravity** row copies a complete `mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "abmpt-advanced-dummy": {
+      "serverUrl": "http://127.0.0.1:3410/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      },
+      "timeoutSeconds": 120,
+      "disabled": false
+    }
+  }
+}
+```
+
+The address, port and token come from the running MCP server. Where to put it, pick one of three:
+
+1. **One workspace, no config yet (recommended)**: create the folder `.agents` in the workspace root and save the copied text as `.agents/mcp_config.json`. It applies only to that workspace.
+2. **One workspace that already has `.agents/mcp_config.json`**: do not overwrite it. Copy only the `"abmpt-advanced-dummy": { … }` entry into its existing `mcpServers` object (add a comma after the entry before it), so the other servers stay.
+3. **Every workspace**: merge the entry the same way into the global `~/.gemini/config/mcp_config.json` (on Windows `%USERPROFILE%\.gemini\config\mcp_config.json`). This affects all projects; prefer 1 or 2.
+
+Then reload the MCP servers in Antigravity (or restart it); it should list 42 tools. Add `.agents/mcp_config.json` to the workspace `.gitignore`, because it contains the token.
+
+**Approval prompts**: Antigravity asks before each MCP tool call by default. To stop asking for this server only, add the allow rule `mcp(abmpt-advanced-dummy/*)` in Antigravity's own permission settings (in the app: Settings → General → Global Permissions; in the CLI: its permissions settings). Antigravity documents no workspace-level permission file, so this mod does not write one. Do not use broader rules such as `mcp(*)`, which would also allow every other MCP server.
+
 ### In-game settings
 
-The ABMPT icon button at the end of the icon row on the title screen (next to Mods, Friends, Language and Accessibility), Options → "ABMPT-AdvancedDummy…" at the bottom, or the Config button in the NeoForge mod list opens a flat dark settings screen with four categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off, port, bind address, allowed clients, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. **Window**: when to replace the window icon and title, and the custom icon (see below). Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
+The ABMPT icon button at the end of the icon row on the title screen (next to Mods, Friends, Language and Accessibility), Options → "ABMPT-AdvancedDummy…" at the bottom, or the Config button in the NeoForge mod list opens a flat dark settings screen with four categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off, port, bind address, allowed clients, and copy buttons for Claude Code, Codex, Gemini CLI and Google Antigravity. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. **Window**: when to replace the window icon and title, and the custom icon (see below). Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
 
 Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 

@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-10 ｜ 基於 commit：4263297
+> 最後修改：2026-12-10 ｜ 基於 commit：effe049
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -48,7 +48,7 @@ ClientTickEvent.Pre ──► Movement（每 tick 重新按住移動鍵、沿 Pa
 | `.../activity/` | `Activity`（最近的呼叫、聊天欄說明、輸入鎖定；不依賴 Minecraft）、`ActivityConfig`（`activity.properties`）、`ActivityHud`（右上角紀錄） |
 | `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties`（MCP 開關，預設關閉；埠號；背景模式）與 `token`（`abmpt-advanced_` + 32 bytes 十六進位） |
 | `.../McpService.java` | MCP 服務的啟動、停止、狀態與錯誤；設定畫面用它當場重新啟動 |
-| `.../ui/SettingsScreen.java`、`FlatWidgets.java` | 遊戲內設定，扁平深色風格（側欄分類、分區設定列，不用原版按鈕貼圖；由 `mixin/OptionsScreenMixin` 在選項畫面加入按鈕；`mixin/TitleScreenMixin` 在標題畫面的圖示列加入只有圖示的按鈕，並以原版間距把整列 20x20 按鈕重新置中，圖示 `textures/gui/sprites/icon/settings.png` 是照原版圖示風格畫的 16x16 像素畫，不是縮小的模組圖示）；文字在 `assets/abmpt-advanceddummy/lang/`（en_us、zh_tw）；`McpClientConfig` 產生 Claude Code／Codex／Gemini CLI 複製按鈕的設定片段 |
+| `.../ui/SettingsScreen.java`、`FlatWidgets.java` | 遊戲內設定，扁平深色風格（側欄分類、分區設定列，不用原版按鈕貼圖；由 `mixin/OptionsScreenMixin` 在選項畫面加入按鈕；`mixin/TitleScreenMixin` 在標題畫面的圖示列加入只有圖示的按鈕，並以原版間距把整列 20x20 按鈕重新置中，圖示 `textures/gui/sprites/icon/settings.png` 是照原版圖示風格畫的 16x16 像素畫，不是縮小的模組圖示）；文字在 `assets/abmpt-advanceddummy/lang/`（en_us、zh_tw）；`McpClientConfig` 產生 Claude Code／Codex／Gemini CLI 複製按鈕的設定片段，以及 Google Antigravity 完整的 `mcp_config.json`（複製按鈕排成兩欄） |
 | `.../BackgroundMode.java` | 背景模式（mixin：`MinecraftMixin`、`MouseHandlerMixin`、`SoundEngineMixin`、`ToastManagerMixin`） |
 | `.../mixin/` | 背景模式與右上角提示擷取、略過無障礙引導（`GuiOnboardingMixin`）與第三方線上遊戲警告（`MultiplayerWarningMixin`）、音效粒子擷取（`EffectCaptureMixin`）、輸入鎖定（`InputLock*Mixin`）、視窗圖示與標題（`WindowBrandMixin`、`WindowTitleMixin`、`WindowAccessor`），以及讀取私有欄位用的 `*Accessor`（顯示實體、畫面元件、書、死亡畫面、物品冷卻、HUD 等） |
 | `.../mcp/` | MCP 協定（`McpProtocol`）、HTTP（`McpHttpServer`）、安全檢查（`HttpGuard`）、參數與 schema 輔助。不依賴 Minecraft（`McpHttpServer` 只依賴 Netty） |

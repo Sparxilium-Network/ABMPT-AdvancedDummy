@@ -24,3 +24,9 @@
 - 設定畫面一樣只給使用者操作，AI 不能改綁定位址或白名單。
 - 實測（開發用客戶端，3411）：綁區網位址時沒有 token 回 401、有 token 正常、`Host: evil.example` 回 403、127.0.0.1 沒在監聽；綁 192.0.2.1（不在本機）啟動失敗並回報原因；綁 0.0.0.0 時 127.0.0.1 與區網位址都能連，log 有警告。單元測試涵蓋白名單、CIDR、Host 檢查與設定解析。
 - 未驗證：真正從另一台電腦連線被拒（本機的 WSL 連線經由本機虛擬網卡轉送，來源算這台電腦）；設定畫面新輸入框與紅字的外觀。
+
+## Google Antigravity（2026-12-10，基於 effe049）
+- 使用者回報 Gemini CLI 格式在 Antigravity 不能用（另一個工作階段已手動修好並驗證 42 個工具可用）。官方文件（antigravity.google/docs/mcp）：workspace 設定 `<workspace>/.agents/mcp_config.json`、全域 `~/.gemini/config/mcp_config.json`；遠端用 `serverUrl`（`httpUrl`、`sseUrl` 不支援）、`headers`、`timeoutSeconds`（秒）、`disabled`；只支援 Streamable HTTP。
+- 使用者決定：只新增「Antigravity」複製列（完整 mcp_config.json，timeoutSeconds 120、disabled false），不做匯出到 workspace、不做合併寫檔、不做連線測試；不帶 `tools.<name>.eager`；權限只寫手動指引（allow 規則 `mcp(abmpt-advanced-dummy/*)`，官方沒有 workspace 層級權限檔，不寫任何全域設定）。Gemini CLI 列保留原格式。
+- README 寫明三種放法：新 workspace 存成 `.agents/mcp_config.json`、既有檔案合併項目、全域檔合併（不建議）。
+- 四個複製列改成兩欄，避免第四列碰到右下角的「套用」。

@@ -1,6 +1,6 @@
 # Development Guide
 
-> Last modified: 2026-12-10 | Base commit: 4263297
+> Last modified: 2026-12-10 | Base commit: effe049
 
 English | [繁體中文](PROJECT-DEV.zh-TW.md)
 
@@ -48,7 +48,7 @@ ClientTickEvent.Pre ──► Movement (re-presses the movement keys every tick,
 | `.../activity/` | `Activity` (recent calls, chat descriptions, input lock; no Minecraft dependency), `ActivityConfig` (`activity.properties`), `ActivityHud` (top-right log) |
 | `.../DummyConfig.java` | `config/abmpt-advanceddummy/config.properties` (MCP on/off, default off; port; background mode) and `token` (`abmpt-advanced_` + 32 bytes in hexadecimal) |
 | `.../McpService.java` | Starts and stops the MCP server and tracks its status and errors; the settings screen uses it to restart in place |
-| `.../ui/SettingsScreen.java`, `FlatWidgets.java` | In-game settings in a flat dark style (sidebar categories, section rows, no vanilla button sprites; the button on the Options screen is added by `mixin/OptionsScreenMixin`, the icon-only button on the title screen by `mixin/TitleScreenMixin`, which re-centers the whole 20x20 icon row with the vanilla spacing; its sprite `textures/gui/sprites/icon/settings.png` is 16x16 pixel art drawn to match the vanilla icons, not a downscaled mod icon); texts in `assets/abmpt-advanceddummy/lang/` (en_us, zh_tw); `McpClientConfig` builds the Claude Code / Codex / Gemini CLI snippets for the copy buttons |
+| `.../ui/SettingsScreen.java`, `FlatWidgets.java` | In-game settings in a flat dark style (sidebar categories, section rows, no vanilla button sprites; the button on the Options screen is added by `mixin/OptionsScreenMixin`, the icon-only button on the title screen by `mixin/TitleScreenMixin`, which re-centers the whole 20x20 icon row with the vanilla spacing; its sprite `textures/gui/sprites/icon/settings.png` is 16x16 pixel art drawn to match the vanilla icons, not a downscaled mod icon); texts in `assets/abmpt-advanceddummy/lang/` (en_us, zh_tw); `McpClientConfig` builds the Claude Code / Codex / Gemini CLI snippets and the complete Google Antigravity `mcp_config.json` for the copy buttons (laid out in two columns) |
 | `.../BackgroundMode.java` | Background mode (mixins: `MinecraftMixin`, `MouseHandlerMixin`, `SoundEngineMixin`, `ToastManagerMixin`) |
 | `.../mixin/` | Background mode and toast capture, skipping the accessibility onboarding (`GuiOnboardingMixin`) and the third-party online play warning (`MultiplayerWarningMixin`), sound and particle capture (`EffectCaptureMixin`), input lock (`InputLock*Mixin`), window icon and title (`WindowBrandMixin`, `WindowTitleMixin`, `WindowAccessor`), and `*Accessor` interfaces for private fields (display entities, screen widgets, books, death screen, item cooldowns, HUD...) |
 | `.../mcp/` | MCP protocol (`McpProtocol`), HTTP (`McpHttpServer`), security checks (`HttpGuard`), argument and schema helpers. No Minecraft dependency (`McpHttpServer` only needs Netty) |
