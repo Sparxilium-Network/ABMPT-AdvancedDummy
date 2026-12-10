@@ -25,7 +25,7 @@ public final class BackgroundMode {
     public enum Sound { ALWAYS, UNFOCUSED, OFF }
 
     public record Options(boolean noPause, Sound sound, boolean hideToasts, boolean noAutoGrab) {
-        public static final Options DEFAULT = new Options(true, Sound.ALWAYS, true, true);
+        public static final Options DEFAULT = new Options(true, Sound.UNFOCUSED, true, true);
     }
 
     /** 使用者按下按鍵或滑鼠後多久內的滑鼠鎖定算是使用者造成的。 */

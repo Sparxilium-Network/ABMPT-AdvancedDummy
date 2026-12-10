@@ -2,7 +2,7 @@
 
 # ABMPT-AdvancedDummy
 
-> 最後修改：2026-12-10 ｜ 基於 commit：b775fb4
+> 最後修改：2026-12-10 ｜ 基於 commit：135e219
 
 [English](README.md) ｜ 繁體中文
 
@@ -13,7 +13,7 @@
 
 - 支援版本：Minecraft **26.3**、NeoForge 26.3.0 以上（26.3.x）。伺服器版本不同時由伺服器端的 ViaVersion 處理。舊的 Fabric 版保留在 `legacy/fabric` 分支，不再維護。
 - 聊天不簽章（內建，取代 No Chat Reports）：完全不取聊天簽章金鑰，聊天與指令都不帶簽章送出；隱藏聊天訊息旁的「不安全」「已修改」標記與「無法驗證聊天訊息」提示。強制安全聊天的伺服器（正版模式且 `enforce-secure-profile=true`）可能會拒絕這個客戶端的聊天。
-- 預設以背景模式執行：視窗失焦或最小化時不會跳出暫停畫面、不會自動鎖住滑鼠（你自己點擊遊戲或按鍵時照常鎖定）、沒有聲音，也不顯示右上角提示（成就、教學、配方、系統提示；內容仍記進訊息紀錄）。每一項都能在設定裡分別開關，靜音也可以選只在失焦時。
+- 預設以背景模式執行：視窗失焦或最小化時不會跳出暫停畫面、不會自動鎖住滑鼠（你自己點擊遊戲或按鍵時照常鎖定）、失焦時沒有聲音，也不顯示右上角提示（成就、教學、配方、系統提示；內容仍記進訊息紀錄）。每一項都能在設定裡分別開關，靜音也可以改成一律或不靜音。
 - 啟動時略過無障礙引導畫面，直接到標題畫面；按「多人遊戲」時略過「第三方線上遊戲」警告，直接到伺服器列表（都不改 `options.txt`）。
 - 帳號由你的啟動器處理，模組不接觸任何帳號憑證。
 
@@ -54,7 +54,7 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 
 ### 遊戲內設定
 
-「選項」畫面最下面的「ABMPT-AdvancedDummy…」（或 NeoForge 模組清單的「設定」按鈕）會開啟扁平深色的設定畫面，左側分三類。**MCP 服務**：狀態（執行中的位址，或埠被占用等原因）、MCP 開關與埠號、Claude Code／Codex／Gemini CLI 的複製按鈕。**AI 動作**：動作紀錄、在聊天欄說明動作、輸入鎖定（見下方）。**客戶端**：背景模式、封鎖 Mojang 服務。點一下設定列就會切換或輪替，「套用」與「完成」在右下角。除了封鎖 Mojang 服務要重新啟動遊戲，其他按「套用」或「完成」當場生效。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
+「選項」畫面最下面的「ABMPT-AdvancedDummy…」（或 NeoForge 模組清單的「設定」按鈕）會開啟扁平深色的設定畫面，左側分四類。**MCP 服務**：狀態（執行中的位址，或埠被占用等原因）、MCP 開關與埠號、Claude Code／Codex／Gemini CLI 的複製按鈕。**AI 動作**：動作紀錄、在聊天欄說明動作、輸入鎖定（見下方）。**客戶端**：背景模式、封鎖 Mojang 服務。**視窗**：何時替換視窗圖示與標題、自訂圖示（見下方）。點一下設定列就會切換或輪替，「套用」與「完成」在右下角。除了封鎖 Mojang 服務要重新啟動遊戲，其他按「套用」或「完成」當場生效。這個畫面只給使用者操作，MCP 工具可以讀但不能改。
 
 設定存在 `config/abmpt-advanceddummy/config.properties`：
 
@@ -69,7 +69,7 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 | 設定 | 預設 | 說明 |
 |---|---|---|
 | `noPause` | `true` | 失焦或最小化時不跳出暫停畫面 |
-| `sound` | `ALWAYS` | 靜音：`ALWAYS` 一律、`UNFOCUSED` 只在失焦時（切回遊戲就有聲音）、`OFF` 不靜音。不改遊戲的音量設定；伺服器播放的音效仍會被 `read-effects` 記錄 |
+| `sound` | `UNFOCUSED` | 靜音：`ALWAYS` 一律、`UNFOCUSED` 只在失焦時（切回遊戲就有聲音）、`OFF` 不靜音。不改遊戲的音量設定；伺服器播放的音效仍會被 `read-effects` 記錄 |
 | `hideToasts` | `true` | 不顯示右上角提示（仍記進訊息紀錄） |
 | `noAutoGrab` | `true` | 連上伺服器或關閉畫面時不自動鎖定滑鼠；你自己點擊或按鍵時照常鎖定 |
 
@@ -86,7 +86,16 @@ MCP 位址是 `http://127.0.0.1:3410/mcp`，以 `Authorization: Bearer <token>` 
 
 ### 視窗圖示與標題
 
-`config/abmpt-advanceddummy/window.properties` 的 `brand`（預設 `true`；設定畫面「客戶端」分類也能切換，立刻生效）。開啟時視窗和工作列改用 ABMPT Advanced Dummy 的圖示取代草方塊，視窗標題後面加上 `· ABMPT Advanced Dummy`，MCP 伺服器執行中再加 `[MCP 執行中]`，MCP 模式中加 `[MCP 模式]`，避免和一般 Minecraft 搞混。
+`config/abmpt-advanceddummy/window.properties`（設定畫面「視窗」分類也能改，一秒內生效）：
+
+| 設定 | 預設 | 說明 |
+|---|---|---|
+| `icon` | `ALWAYS` | 何時讓視窗和工作列改用 ABMPT Advanced Dummy 的圖示（或你的自訂圖示）取代草方塊：`ALWAYS` 一律、`MCP_RUNNING` MCP 伺服器執行中或 MCP 模式中、`MCP_MODE` 只在 MCP 模式、`OFF` 不換 |
+| `title` | `ALWAYS` | 何時在視窗標題後面加上 `· ABMPT Advanced Dummy`，MCP 伺服器執行中再加 `[MCP 執行中]`、MCP 模式中加 `[MCP 模式]`；選項同 `icon` |
+
+舊版的 `brand=true`／`false` 兩項都讀成 `ALWAYS`／`OFF`。
+
+**自訂圖示**：把 PNG 拖曳到設定畫面就會匯入，或直接放進 `config/abmpt-advanceddummy/` 命名為 `custom-icon.png`（「自訂圖示」那一列會開啟這個資料夾）。必須是正方形、16 到 1024 像素（最多 4 MB）；檔案無效時忽略並使用內建圖示。「內建圖示」那一列按「恢復」會刪除自訂圖示。
 
 ### 減少對外連線
 

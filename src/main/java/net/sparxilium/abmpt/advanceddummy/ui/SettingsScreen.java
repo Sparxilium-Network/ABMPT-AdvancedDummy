@@ -46,7 +46,8 @@ public final class SettingsScreen extends Screen {
     private boolean background;
     private BackgroundMode.Options bg;
     private boolean blockMojang;
-    private boolean windowBrand;
+    private WindowBrand.When iconWhen;
+    private WindowBrand.When titleWhen;
     private ActivityConfig.Hud hud;
     private ActivityConfig.ChatTarget chatTarget;
     private ActivityConfig.ChatScope chatScope;
@@ -68,7 +69,8 @@ public final class SettingsScreen extends Screen {
         background = BackgroundMode.enabled();
         bg = BackgroundMode.options();
         blockMojang = PrivacyConfig.saved();
-        windowBrand = WindowBrand.enabled();
+        iconWhen = WindowBrand.settings().icon();
+        titleWhen = WindowBrand.settings().title();
         ActivityConfig.Values a = ActivityConfig.get();
         hud = a.hud();
         chatTarget = a.chatTarget();
@@ -80,7 +82,7 @@ public final class SettingsScreen extends Screen {
     protected void init() {
         // 側欄：分類
         int y = MARGIN + 40;
-        String[] names = {"mcp", "activity", "client"};
+        String[] names = {"mcp", "activity", "client", "window"};
         for (int i = 0; i < names.length; i++) {
             int index = i;
             addRenderableWidget(new Category(MARGIN, y, SIDEBAR, Component.translatable(KEY + names[i]),
@@ -151,7 +153,7 @@ public final class SettingsScreen extends Screen {
             addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
                     () -> Component.translatable(KEY + "activity.key", McpModeKey.keyName()), () -> FlatWidgets.DIM, false));
             y += ROW;
-        } else {
+        } else if (category == 2) {
             y = section(y, "client");
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "background"),
                     () -> onOff(background), () -> background ? FlatWidgets.ON : FlatWidgets.OFF, () -> background = !background))
@@ -167,10 +169,6 @@ public final class SettingsScreen extends Screen {
                     () -> bg = new BackgroundMode.Options(bg.noPause(), bg.sound(), !bg.hideToasts(), bg.noAutoGrab()));
             y = subRow(y, "background.noAutoGrab", () -> onOff(bg.noAutoGrab()), bg.noAutoGrab(),
                     () -> bg = new BackgroundMode.Options(bg.noPause(), bg.sound(), bg.hideToasts(), !bg.noAutoGrab()));
-            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "windowBrand"),
-                    () -> onOff(windowBrand), () -> windowBrand ? FlatWidgets.ON : FlatWidgets.OFF, () -> windowBrand = !windowBrand))
-                    .setTooltip(Tooltip.create(Component.translatable(KEY + "windowBrand.tooltip")));
-            y += ROW;
             addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "privacy"),
                     () -> onOff(blockMojang), () -> blockMojang ? FlatWidgets.ON : FlatWidgets.OFF, () -> blockMojang = !blockMojang))
                     .setTooltip(Tooltip.create(Component.translatable(KEY + "privacy.tooltip")));
@@ -178,6 +176,31 @@ public final class SettingsScreen extends Screen {
             addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
                     () -> blockMojang != PrivacyConfig.enabled() ? Component.translatable(KEY + "privacy.restart") : Component.empty(),
                     () -> FlatWidgets.WARN, false));
+            y += ROW;
+        } else {
+            y = section(y, "window");
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "window.icon"),
+                    () -> Component.translatable(KEY + "window.when." + lower(iconWhen)),
+                    () -> iconWhen == WindowBrand.When.OFF ? FlatWidgets.OFF : FlatWidgets.ON, () -> iconWhen = next(iconWhen)))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "window.icon.tooltip")));
+            y += ROW;
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "window.title"),
+                    () -> Component.translatable(KEY + "window.when." + lower(titleWhen)),
+                    () -> titleWhen == WindowBrand.When.OFF ? FlatWidgets.OFF : FlatWidgets.ON, () -> titleWhen = next(titleWhen)))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "window.title.tooltip")));
+            y += ROW;
+            // 自訂圖示：點一下開啟設定資料夾；把 PNG 拖曳到這個畫面就匯入
+            addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "window.custom"),
+                    this::customIconValue, this::customIconColor, this::openFolder))
+                    .setTooltip(Tooltip.create(Component.translatable(KEY + "window.custom.tooltip", WindowBrand.CUSTOM_ICON,
+                            WindowBrand.MIN_SIZE, WindowBrand.MAX_SIZE)));
+            y += ROW;
+            Row reset = addRenderableWidget(new Row(contentX, y, contentWidth, Component.translatable(KEY + "window.reset"),
+                    () -> Component.translatable(KEY + "window.reset.action"), () -> FlatWidgets.ACCENT, this::resetIcon));
+            reset.setTooltip(Tooltip.create(Component.translatable(KEY + "window.reset.tooltip")));
+            y += ROW;
+            addRenderableWidget(new Label(contentX, y, contentWidth, ROW,
+                    () -> Component.translatable(KEY + "window.drop"), () -> FlatWidgets.DIM, false));
             y += ROW;
         }
         addRenderableWidget(new Label(contentX, y, contentWidth, 30, () -> message, () -> messageColor, false));
@@ -226,6 +249,58 @@ public final class SettingsScreen extends Screen {
         messageColor = FlatWidgets.ON;
     }
 
+    private Component customIconValue() {
+        String st = WindowBrand.customIconStatus();
+        if (st == null) return Component.translatable(KEY + "window.custom.none");
+        if (st.startsWith("!")) return Component.translatable(KEY + "window.custom.invalid");
+        return Component.literal(st);
+    }
+
+    private int customIconColor() {
+        String st = WindowBrand.customIconStatus();
+        if (st == null) return FlatWidgets.DIM;
+        return st.startsWith("!") ? FlatWidgets.OFF : FlatWidgets.ON;
+    }
+
+    private void openFolder() {
+        try {
+            java.nio.file.Files.createDirectories(WindowBrand.folder());
+            com.mojang.blaze3d.Blaze3D.openPath(WindowBrand.folder());
+        } catch (IOException | RuntimeException e) {
+            message = Component.translatable(KEY + "saveFailed", e.getMessage());
+            messageColor = FlatWidgets.OFF;
+        }
+    }
+
+    private void resetIcon() {
+        try {
+            message = Component.translatable(KEY + (WindowBrand.resetIcon() ? "window.reset.done" : "window.reset.none"));
+            messageColor = FlatWidgets.ON;
+        } catch (IOException e) {
+            message = Component.translatable(KEY + "saveFailed", e.getMessage());
+            messageColor = FlatWidgets.OFF;
+        }
+    }
+
+    /** 把 PNG 拖曳到設定畫面：匯入成自訂圖示（只取第一個檔案）。 */
+    @Override
+    public void onFilesDrop(java.util.List<java.nio.file.Path> files) {
+        if (files.isEmpty()) return;
+        java.nio.file.Path f = files.getFirst();
+        try {
+            int size = WindowBrand.importIcon(f);
+            message = Component.translatable(KEY + "window.imported", f.getFileName().toString(), size + "x" + size);
+            messageColor = FlatWidgets.ON;
+        } catch (IOException | RuntimeException e) {
+            message = Component.translatable(KEY + "window.importFailed", f.getFileName().toString(), String.valueOf(e.getMessage()));
+            messageColor = FlatWidgets.OFF;
+        }
+        if (category != 3) {
+            category = 3;
+            rebuildWidgets();
+        }
+    }
+
     private Component status() {
         if (mcp == null) return Component.translatable(KEY + "mcp.status.noConfig");
         if (mcp.running()) return Component.translatable(KEY + "mcp.status.running", "http://127.0.0.1:" + mcp.port() + "/mcp");
@@ -242,7 +317,7 @@ public final class SettingsScreen extends Screen {
     /** 有沒有還沒套用的變更。 */
     private boolean dirty() {
         if (background != BackgroundMode.enabled() || blockMojang != PrivacyConfig.saved()) return true;
-        if (windowBrand != WindowBrand.enabled()) return true;
+        if (!new WindowBrand.Settings(iconWhen, titleWhen).equals(WindowBrand.settings())) return true;
         if (!bg.equals(BackgroundMode.options())) return true;
         if (!activity().equals(ActivityConfig.get())) return true;
         if (mcp == null) return false;
@@ -265,7 +340,8 @@ public final class SettingsScreen extends Screen {
             if (mcp != null) mcp.apply(mcpEnabled, p, background);
             else BackgroundMode.set(background);
             if (blockMojang != PrivacyConfig.saved()) PrivacyConfig.save(blockMojang);
-            if (windowBrand != WindowBrand.enabled()) WindowBrand.save(windowBrand);
+            WindowBrand.Settings w = new WindowBrand.Settings(iconWhen, titleWhen);
+            if (!w.equals(WindowBrand.settings())) WindowBrand.save(w);
             if (!bg.equals(BackgroundMode.options())) BackgroundMode.save(bg);
             if (!activity().equals(ActivityConfig.get())) ActivityConfig.save(activity());
         } catch (IOException e) {

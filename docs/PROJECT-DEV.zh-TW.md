@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-10 ｜ 基於 commit：b775fb4
+> 最後修改：2026-12-10 ｜ 基於 commit：135e219
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -28,7 +28,7 @@ ClientTickEvent.Pre ──► Movement（每 tick 重新按住移動鍵、沿 Pa
 - **HTTP 用 Netty**：Minecraft 本身就附帶 `netty-codec-http`，啟動器內建的 Java 不一定有 `jdk.httpserver`。
 - **安全**：只綁定 `127.0.0.1`；token 以 SHA-256 後固定時間比對；`Host` 必須是本機加本服務埠號、`Origin` 有的話必須是本機（防 DNS rebinding）；body 上限 1 MB。token 不寫進 log。
 - **執行緒**：遊戲狀態只能在 client 主執行緒存取，工具一律透過 `ClientThread.call` 排進去並等待（逾時 10 秒）；等待訊息、`settleMs` 等在 MCP 的虛擬執行緒上進行，不卡住遊戲。
-- **視窗圖示與標題**：`WindowBrandMixin` 在 `Window.setIcon(PackMetadataResources, IconSet)` 改用私有的 `setIcon(List)`（`WindowAccessor`）設定我們的 `icon.png`，並記下原版來源，設定關閉時可以即時換回。`WindowTitleMixin` 在 `Minecraft.createTitle` 後面加上名稱與 MCP 狀態；`WindowBrand.tick` 只在狀態改變時呼叫 `updateTitle`。圖示在模組初始化之前就設定，所以設定透過 `Platform.configDir()` 延遲讀取。
+- **視窗圖示與標題**：`WindowBrandMixin` 在 `Window.setIcon(PackMetadataResources, IconSet)` 改用私有的 `setIcon(List)`（`WindowAccessor`）設定我們的圖示，並記下原版來源。`window.properties` 的 `icon`、`title` 各有時機（`ALWAYS`、`MCP_RUNNING`、`MCP_MODE`、`OFF`）；`WindowBrand.tick` 只在要用的圖示改變時重新套用（原版、內建，或以大小與修改時間辨識的 `custom-icon.png`），標題後綴改變時才呼叫 `updateTitle`。`WindowTitleMixin` 在 `Minecraft.createTitle` 後面加上後綴。自訂圖示用前以 `NativeImage` 檢查（PNG 簽章、正方形、16–1024 像素、4 MB）；`SettingsScreen.onFilesDrop` 匯入拖曳進來的 PNG，`Blaze3D.openPath` 開啟資料夾。圖示在模組初始化之前就設定，所以設定透過 `Platform.configDir()` 延遲讀取。
 - **背景模式**：總開關加上 `background.properties` 的各項。mixin 取消 `Minecraft.pauseIfInactive`（失焦自動暫停）；取消 `MouseHandler.grabMouse`（自動鎖滑鼠），但使用者按鍵或點擊後 0.5 秒內的鎖定放行；讓 `SoundEngine.calculateVolume` 回傳 0（一律或只在失焦時）；不顯示提示。只在記憶體中生效，不改 `options.txt`。
 - **AI 動作**：`McpProtocol` 在執行每個工具前通知；`Activity` 保留最近 5 次呼叫（工具名稱加重點參數，不含 `host`／`port`），並負責聊天欄說明（有頻率限制；`SERVER` 用 `ClientPacketListener.sendChat`，`LOCAL` 用 `ChatComponent.addClientSystemMessage`）與輸入鎖定（`lockMode`：以 `McpModeKey` 按鍵對應切換的手動 MCP 模式，預設右 Alt；或另外在每次呼叫後 15 秒）。`InputLockKeyboardMixin`／`InputLockMouseMixin` 在鎖定時取消使用者的按鍵、輸入字元、滑鼠按鈕、滾輪、移動與拖放檔案；放開一律放行。`InputLockKeySyncMixin` 另外跳過 `KeyMapping.setAll()`：關閉畫面或視窗重新取得焦點時，遊戲會用它重新讀取實體按鍵狀態，鎖定中跳過，按住的鍵就不會漏進去。鎖定在每個畫面都有效，包括主選單。鎖定時其他按鍵都被擋掉，所以切換鍵直接在 mixin 裡比對。26.x 的按鍵代碼是 SDL scancode（`InputConstants.KEY_RALT` = 230），不是 GLFW 代碼。MCP 工具不經過 `KeyboardHandler`／`MouseHandler`，不受影響。
 - **尋路**：`game/PathFinder` 是在 client 執行緒上跑的有上限 A*（只用已載入的區塊，最多 40,000 個節點），節點是腳的位置：走路（兩側都通時可斜走）、跳上一格、往下掉最多三格，避開岩漿、火、仙人掌、岩漿塊、甜莓叢、蜘蛛網與粉雪。開 `dig` 時可以挖開東西南北方向的軟方塊（硬度 3 以下、沒有方塊實體、上面不是會掉落的方塊）。找不到完整路線時回傳到最近節點的部分路線。`MoveTools` 用 `Movement.follow` 走每一段，用 `BlockTools.digInPath` 挖（瞄準、觸及距離與視線檢查和 `dig-block` 相同），卡住時最多重新規劃 3 次。`pickup-nearby` 共用同一套走法。

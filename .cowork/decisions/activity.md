@@ -26,3 +26,4 @@
 - 26.x 的按鍵代碼是 SDL scancode：右 Alt 是 `InputConstants.KEY_RALT`（230），一開始用 GLFW 的 346 結果顯示成 `key.keyboard.346`。按鍵動作 REPEAT 是 -1。
 - 2026-12-10（ef8645d）：關閉畫面或視窗重新取得焦點時，原版用 `KeyMapping.setAll()` 重新讀實體按鍵，鎖定中按住的鍵會漏進去。`InputLockKeySyncMixin` 在鎖定時跳過它。鎖定在所有畫面（包含主選單）都生效。
 - 實測：「控制」裡出現 ABMPT-AdvancedDummy 分類與「Right Alt」；新設定檔正確產生。未驗證（需要使用者實際按鍵）：右 Alt 進出 MCP 模式、點擊後能轉視角、只在失焦時靜音。
+- 2026-12-10（基於 135e219）：使用者決定靜音預設改為「只在失焦時」（`UNFOCUSED`）。只改預設，已存在的設定檔不動。實測刪除 `background.properties` 後重新產生為 `sound=UNFOCUSED`。

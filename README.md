@@ -2,7 +2,7 @@
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: b775fb4
+> Last modified: 2026-12-10 | Base commit: 135e219
 
 English | [繁體中文](README.zh-TW.md)
 
@@ -13,7 +13,7 @@ Runs an MCP server inside a real Minecraft client (NeoForge) so that AI agents (
 
 - Supported: Minecraft **26.3**, NeoForge 26.3.0 or later (26.3.x). Other server versions are handled by ViaVersion on the server. The older Fabric version is kept on the `legacy/fabric` branch and is no longer maintained.
 - Unsigned chat (built in, replaces No Chat Reports): the chat-signing key is never fetched, so chat messages and commands are sent unsigned, and the "Not Secure" / "Modified" chat markers and the "chat messages can't be verified" toast are hidden. Servers that enforce secure chat (`enforce-secure-profile=true` in online mode) may refuse chat from this client.
-- Runs in background mode by default: no pause menu when the window is unfocused or minimized, no automatic mouse grab (clicking the game or pressing a key yourself still grabs it), no sound and no toasts (advancements, tutorials, recipes and system toasts are still recorded in the message log). Each part can be switched separately in the settings, including muting only while unfocused.
+- Runs in background mode by default: no pause menu when the window is unfocused or minimized, no automatic mouse grab (clicking the game or pressing a key yourself still grabs it), no sound while the window is unfocused, and no toasts (advancements, tutorials, recipes and system toasts are still recorded in the message log). Each part can be switched separately in the settings, including muting always or not at all; the default mutes only while unfocused.
 - Skips the accessibility onboarding screen at startup, and the "Third-Party Online Play" warning when you click Multiplayer (neither changes `options.txt`).
 - Your launcher handles the account; the mod never touches account credentials.
 
@@ -54,7 +54,7 @@ Never commit a file that contains the token (add `.mcp.json` to `.gitignore`).
 
 ### In-game settings
 
-Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with three categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
+Options → "ABMPT-AdvancedDummy…" at the bottom (or the Config button in the NeoForge mod list) opens a flat dark settings screen with four categories in the sidebar. **MCP server**: status (the address it is running on, or why it is not, such as the port being in use), MCP on/off and port, and copy buttons for Claude Code, Codex and Gemini CLI. **AI Activity**: the activity log, chat descriptions and the input lock (see below). **Client**: background mode and Block Mojang Services. **Window**: when to replace the window icon and title, and the custom icon (see below). Click a row to toggle or cycle it; Apply and Done are in the bottom-right corner. Everything except Block Mojang Services takes effect when you press Apply or Done; Block Mojang Services needs a game restart. The screen is for you only: MCP tools can read it but not change it.
 
 Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 
@@ -69,7 +69,7 @@ Settings are stored in `config/abmpt-advanceddummy/config.properties`:
 | Setting | Default | Description |
 |---|---|---|
 | `noPause` | `true` | No pause menu when unfocused or minimized |
-| `sound` | `ALWAYS` | Mute: `ALWAYS`, `UNFOCUSED` (sound comes back when you switch to the game) or `OFF`. Your volume options are not changed; server sounds are still recorded for `read-effects` |
+| `sound` | `UNFOCUSED` | Mute: `ALWAYS`, `UNFOCUSED` (sound comes back when you switch to the game) or `OFF`. Your volume options are not changed; server sounds are still recorded for `read-effects` |
 | `hideToasts` | `true` | Hide toasts (still recorded in the message log) |
 | `noAutoGrab` | `true` | Do not grab the mouse when joining a server or closing a screen; your own click or key press still grabs it |
 
@@ -86,7 +86,16 @@ Stored in `config/abmpt-advanceddummy/activity.properties`:
 
 ### Window icon and title
 
-`brand` in `config/abmpt-advanceddummy/window.properties` (default `true`; also in the settings screen under Client, applied right away). When on, the window and taskbar use the ABMPT Advanced Dummy icon instead of the grass block, and the window title ends with `· ABMPT Advanced Dummy`, plus `[MCP on]` while the MCP server runs or `[MCP mode]` while MCP mode is on, so this game is not mistaken for a regular Minecraft.
+`config/abmpt-advanceddummy/window.properties` (also in the settings screen under Window; takes effect within a second):
+
+| Setting | Default | Description |
+|---|---|---|
+| `icon` | `ALWAYS` | When the window and taskbar use the ABMPT Advanced Dummy icon (or your custom icon) instead of the grass block: `ALWAYS`, `MCP_RUNNING` (while the MCP server runs or MCP mode is on), `MCP_MODE` (only in MCP mode) or `OFF` |
+| `title` | `ALWAYS` | When the window title ends with `· ABMPT Advanced Dummy`, plus `[MCP on]` while the MCP server runs or `[MCP mode]` in MCP mode; same values as `icon` |
+
+The old `brand=true` / `false` is read as `ALWAYS` / `OFF` for both.
+
+**Custom icon**: drag a PNG onto the settings screen to import it, or put it in `config/abmpt-advanceddummy/` as `custom-icon.png` (the Custom icon row opens that folder). It must be square and 16 to 1024 pixels (at most 4 MB); an invalid file is ignored and the built-in icon is used. Restore in the Built-in icon row deletes it.
 
 ### Fewer outgoing connections
 

@@ -9,9 +9,9 @@
 | `decisions/privacy.md` | 減少對外連線：獨立套件、預設開、擋遙測／Realms／好友／帳號屬性／封鎖名單、金鑰延後取、仍會連線的項目（是否再切掉待決定） | privacy, telemetry, realms, friends, blocklist, profile-key, mojang |
 | `decisions/chat.md` | 聊天不簽章子模組（取代 No Chat Reports）：保留的功能、做法、限制、實測 | chat, signing, no-chat-reports, secure-chat, mixin |
 | `decisions/neoforge.md` | NeoForge（原型後轉為主線，Fabric 凍結在 legacy/fabric）：Maven 建置、modId、事件對應、開發用客戶端、IPv6 綁定問題、實測 | neoforge, prototype, maven, modid, ipv6, run-neoforge |
-| `decisions/activity.md` | AI 動作提示：右上角紀錄、聊天欄說明、防誤觸輸入鎖定（右 Alt MCP 模式、KeyMapping.setAll 跳過）、MCP 預設關閉 | activity, hud, chat, input-lock, alt, default-off |
+| `decisions/activity.md` | AI 動作提示：右上角紀錄、聊天欄說明、防誤觸輸入鎖定（右 Alt MCP 模式、KeyMapping.setAll 跳過）、MCP 預設關閉、靜音預設只在失焦時 | activity, hud, chat, input-lock, alt, default-off |
 | `verification/privacy.md` | 用 JFR 錄 socket 比較開關前後的對外連線 | privacy, jfr, network, verification |
 | `verification/plugin-dev-tools.md` | 插件開發輔助工具實測：顯示實體、components、玩家狀態、點擊方式、音效粒子、書、Dialog、鐵砧、移動、死亡與斷線畫面 | dialog, anvil, book, movement, sound, particle, display, components, effects, screen |
-| `decisions/window-brand.md` | 視窗圖示與標題換成 ABMPT Advanced Dummy、顯示 MCP 狀態、可關閉 | window, icon, title, brand, taskbar |
+| `decisions/window-brand.md` | 視窗圖示與標題換成 ABMPT Advanced Dummy、顯示 MCP 狀態；圖示與標題各自的顯示時機、自訂圖示（拖曳匯入、custom-icon.png） | window, icon, title, brand, taskbar |
 | `decisions/gameplay-tools.md` | 合成（配方書優先、手動擺）、特殊介面文字化、move-to 尋路與 dig、place-block 失敗原因、pickup-nearby | craft, recipe, furnace, enchanting, pathfinding, a-star, dig, place-block, pickup |
 | `verification/gameplay-tools.md` | 合成、18 種特殊方塊、尋路、挖路、放置失敗原因、撿物的實測與未驗證項目 | craft, pathfinding, place-block, pickup, verification |
