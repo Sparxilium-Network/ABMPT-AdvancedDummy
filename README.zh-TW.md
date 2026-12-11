@@ -1,10 +1,14 @@
-<img src="src/main/resources/assets/abmpt-advanceddummy/icon.png" alt="" width="96" align="right">
+<div align="center">
+
+<img src="src/main/resources/assets/abmpt-advanceddummy/icon.png" alt="ABMPT-AdvancedDummy" width="128" height="128">
 
 # ABMPT-AdvancedDummy
 
-> 最後修改：2026-12-10 ｜ 基於 commit：effe049
-
 [English](README.md) ｜ 繁體中文
+
+</div>
+
+> 最後修改：2026-12-12 ｜ 基於 commit：d0ad874
 
 > [!WARNING]
 > **概念驗證（POC）階段，請勿用於生產環境。** 模組會讓本機的 AI 透過 MCP 以你的玩家身分操作遊戲（聊天、執行指令、點擊 GUI、截圖）。服務預設只綁定 `127.0.0.1` 並需要 token，但任何拿到 token 的本機程式都能操作這個客戶端。改綁網路位址時 token 以明文 HTTP 傳送，只在信任的網路這樣做。請只在開發用的測試環境中使用。

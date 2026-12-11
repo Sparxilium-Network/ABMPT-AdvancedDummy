@@ -1,10 +1,14 @@
-<img src="src/main/resources/assets/abmpt-advanceddummy/icon.png" alt="" width="96" align="right">
+<div align="center">
+
+<img src="src/main/resources/assets/abmpt-advanceddummy/icon.png" alt="ABMPT-AdvancedDummy" width="128" height="128">
 
 # ABMPT-AdvancedDummy
 
-> Last modified: 2026-12-10 | Base commit: effe049
-
 English | [繁體中文](README.zh-TW.md)
+
+</div>
+
+> Last modified: 2026-12-12 | Base commit: d0ad874
 
 > [!WARNING]
 > **Proof of concept. Do not use in production.** The mod lets a local AI play the game as you through MCP (chat, run commands, click GUIs, take screenshots). By default the server only listens on `127.0.0.1` and requires a token, but any local program with the token can control this client. If you bind it to a network address, the token travels as plain HTTP; do that only on a trusted network. Use it only in a development and test environment.
