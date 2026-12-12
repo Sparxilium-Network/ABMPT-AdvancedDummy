@@ -55,6 +55,9 @@ final class DigJob {
     private static final int MAX_FAILS_IN_A_ROW = 20;
     private static final long DEFAULT_TIMEOUT = 7_200_000;
     private static final long MAX_TIMEOUT = 14_400_000;
+    /** 工作途中多久撿一次地上的東西。 */
+    private static final long PICKUP_EVERY_MS = 120_000;
+    private static final long PICKUP_MAX_MS = 30_000;
     /** 走路：不挖路、會開門、不進水、最多往下掉 1 格。 */
     private static final MoveTools.Safety SAFE = new MoveTools.Safety(false, true, true, true, 1, 0);
     /** 拿來填水、填岩漿的方塊，前面的優先。 */
@@ -180,6 +183,8 @@ final class DigJob {
                 }
                 continue;
             }
+            // 雪片、草、花這類可以直接被取代的東西不擋路，不挖（下雪時雪片會一直積回來）
+            if (st.canBeReplaced()) continue;
             if (st.getDestroySpeed(level, p) < 0) {
                 s.kept.put(p, "unbreakable " + BlockTools.id(st));
                 continue;
@@ -361,6 +366,7 @@ final class DigJob {
         long interval = a.optLong("intervalMs", 250, 0, 2000);
         long timeout = a.optLong("timeoutMs", DEFAULT_TIMEOUT, 60_000, MAX_TIMEOUT);
         boolean pickup = a.optBool("pickup", true);
+        boolean air = a.optBool("airPlace", true);
         synchronized (DigJob.class) {
             Job running = current;
             if (running != null && running.running) throw new ToolException("Job " + running.id + " is still running; job-stop it first.");
@@ -374,7 +380,7 @@ final class DigJob {
                 if (work > MAX_WORK) throw new ToolException(work + " blocks to dig or fill; at most " + MAX_WORK + ". Make the area smaller "
                         + "(check it with mode plan).");
                 if (work == 0) throw new ToolException("Nothing to dig or fill in this area. Kept: " + kept(s.kept));
-                Job job = new Job(nextId++, r, work, interval, timeout, pickup, log);
+                Job job = new Job(nextId++, r, work, interval, timeout, pickup, air, log);
                 job.before = MoveTools.inventoryCounts(mc);
                 job.health = mc.player.getHealth();
                 job.cursor = log.lastId();
@@ -445,7 +451,12 @@ final class DigJob {
         Thread thread;
         boolean noFiller;
 
-        Job(int id, Region region, int planned, long interval, long timeout, boolean pickup, MessageLog log) {
+        final boolean air;
+        long lastPickup = System.currentTimeMillis();
+        int pickups;
+
+        Job(int id, Region region, int planned, long interval, long timeout, boolean pickup, boolean air, MessageLog log) {
+            this.air = air;
             this.id = id;
             this.region = region;
             this.planned = planned;
@@ -494,7 +505,7 @@ final class DigJob {
                 doing = "picking up the drops";
                 try {
                     int radius = (int) Math.min(24, Math.max(8, Math.hypot(region.x2() - region.x1(), region.z2() - region.z1()) / 2 + 4));
-                    MoveTools.Collected c = MoveTools.collect(radius, null, 256, false, Math.min(deadline, System.currentTimeMillis() + 120_000));
+                    MoveTools.Collected c = MoveTools.collect(radius, null, 256, SAFE, this::nearArea, Math.min(deadline, System.currentTimeMillis() + 120_000));
                     if (!c.failed().isEmpty()) outcome += "; drops not picked up: " + String.join("; ", c.failed().stream().limit(10).toList());
                 } catch (Exception e) {
                     if (stopRequest != null) outcome = "stopped: " + stopRequest + " (while picking up drops)";
@@ -528,6 +539,11 @@ final class DigJob {
             boolean retried = false;
             while (true) {
                 check();
+                if (pickup && System.currentTimeMillis() - lastPickup >= PICKUP_EVERY_MS) {
+                    lastPickup = System.currentTimeMillis();
+                    pickUp(Math.min(deadline, lastPickup + PICKUP_MAX_MS));
+                    check();
+                }
                 Survey s = onClient(() -> survey(Minecraft.getInstance(), region));
                 kept = s.kept;
                 leftDig = s.dig.size();
@@ -545,7 +561,7 @@ final class DigJob {
                         for (BlockPos p : s.fluids) {
                             Integer at = fillFail.get(p);
                             if (at != null && work < at + RETRY_AFTER) continue;
-                            if (TaskTools.supports(mc, p).isEmpty()) continue;
+                            if (!air && TaskTools.supports(mc, p).isEmpty()) continue;
                             boolean src = mc.level.getFluidState(p).isSource();
                             double d = p.distSqr(feet);
                             if (best == null || (src && !bestSource) || (src == bestSource && d < bestD)) {
@@ -650,6 +666,30 @@ final class DigJob {
             }
         }
 
+        /** 掉落物在範圍內（或旁邊 2 格內）。 */
+        boolean nearArea(Vec3 v) {
+            return v.x >= region.x1() - 2 && v.x < region.x2() + 3 && v.z >= region.z1() - 2 && v.z < region.z2() + 3
+                    && v.y >= region.bottom() - 2 && v.y < region.top() + 2;
+        }
+
+        /** 途中撿一次範圍內的掉落物；背包沒有空格時跳過（背包滿了不管）。 */
+        private void pickUp(long until) throws Exception {
+            boolean any = onClient(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player.getInventory().getFreeSlot() < 0) return false;
+                return !mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(region.x1() - 2, region.bottom() - 2, region.z1() - 2, region.x2() + 3,
+                                region.top() + 2, region.z2() + 3), e -> !e.isRemoved()).isEmpty();
+            });
+            if (!any) return;
+            String before = doing;
+            doing = "picking up drops on the way";
+            int radius = (int) Math.min(48, Math.hypot(region.x2() - region.x1(), region.z2() - region.z1()) + 4);
+            MoveTools.collect(radius, null, 64, SAFE, this::nearArea, until);
+            pickups++;
+            doing = before;
+        }
+
         private void timed(long t0) {
             actionMs += System.currentTimeMillis() - t0 + interval;
             actions++;
@@ -657,7 +697,7 @@ final class DigJob {
 
         /** 把背包裡的方塊放進水或岩漿那一格。成功回傳 null，否則回傳原因。 */
         private String fill(BlockPos f, Set<BlockPos> fluids) throws Exception {
-            List<TaskTools.Look> supports = onClient(() -> TaskTools.supports(Minecraft.getInstance(), f));
+            List<TaskTools.Look> supports = air ? List.of(TaskTools.Look.reachOnly(f)) : onClient(() -> TaskTools.supports(Minecraft.getInstance(), f));
             if (supports.isEmpty()) return "no block next to it to place against";
             String err = TaskTools.reachAndSee(supports, fluids, SAFE, deadline);
             check();
@@ -674,7 +714,7 @@ final class DigJob {
                 return "no blocks to fill water/lava with (cobblestone, dirt, netherrack...)";
             }
             sleep(100);
-            BlockTools.Placed p = BlockTools.placeHeld(f, null, 300, log);
+            BlockTools.Placed p = BlockTools.placeHeld(f, null, air, 300, log);
             check();
             if (!p.ok()) return p.text();
             return null;
@@ -760,6 +800,8 @@ final class DigJob {
                 sb.append('\n');
             }
             if (!tools.isEmpty()) sb.append("Switched to: ").append(String.join(", ", tools)).append('\n');
+            if (pickups > 0) sb.append("Picked up drops on the way: ").append(pickups).append(" time(s)\n");
+            sb.append("Filling water/lava: ").append(air ? "air placement" : "placed against a visible side").append('\n');
             String state = onClient(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.player == null || mc.level == null) return "Not in a world.\n";

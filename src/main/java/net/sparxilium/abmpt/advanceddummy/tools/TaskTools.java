@@ -92,7 +92,10 @@ public final class TaskTools {
                         .stringArray("blocks", "mode run: only these block ids (\"*\" matches any text, e.g. \"*_ore\"). Default: every block.", false)
                         .bool("tool", "mode run: switch to the best tool from the inventory. Default true; false digs with what is "
                                 + "in hand. The smart mode always picks the tool.", false)
-                        .bool("pickup", "Pick up the drops afterwards. Default true.", false))).build(),
+                        .bool("pickup", "Pick up the drops afterwards (the smart mode also every 2 minutes on the way). Default true.", false)
+                        .bool("airPlace", "plan/background: fill water and lava by air placement. " + BlockTools.AIR_PLACE_HELP
+                                + " With air placement water and lava closed in by stone are filled through the wall; with false they "
+                                + "can only be filled from a side the player sees.", false))).build(),
                 a -> batchDig(new Args(a))));
         p.register(new Tool("batch-place",
                 "Place a block at many positions (a list, or every position in a box; at most " + MAX_BLOCKS + "), like a player: walks "
@@ -104,7 +107,9 @@ public final class TaskTools {
                 formatParam(withBot(pacing(region(Schema.object(), false))
                         .stringArray("positions", "Positions as \"x y z\" strings, e.g. [\"10 64 -3\", \"11 64 -3\"]. Use either this or "
                                 + "the box corners.", false)
-                        .string("item", "Block item id (or part of its custom name) to place. Default: the block in hand.", false))).build(),
+                        .string("item", "Block item id (or part of its custom name) to place. Default: the block in hand.", false)
+                        .bool("airPlace", BlockTools.AIR_PLACE_HELP + " With air placement any position can go first (no support "
+                                + "needed) and it only walks within reach.", false))).build(),
                 a -> batchPlace(new Args(a))));
         p.register(new Tool("inventory-transfer",
                 "Move items between the player inventory and a container (chest, barrel, shulker box, hopper...). With x/y/z it walks "
@@ -145,7 +150,16 @@ public final class TaskTools {
      * 不在 client 執行緒呼叫。
      */
     /** 要摸到、看到的方塊；face 不為 null 時要看得到這一面（放方塊時貼著的那一面）。 */
-    record Look(BlockPos pos, Direction face) {}
+    record Look(BlockPos pos, Direction face, boolean sight) {
+        Look(BlockPos pos, Direction face) {
+            this(pos, face, true);
+        }
+
+        /** 只要摸得到、不必看得到（隔空放置）。 */
+        static Look reachOnly(BlockPos pos) {
+            return new Look(pos, null, false);
+        }
+    }
 
     private static String reachAndSee(List<Look> looks, Set<BlockPos> avoid, long deadline) throws Exception {
         return reachAndSee(looks, avoid, MoveTools.Safety.basic(false), deadline);
@@ -170,6 +184,7 @@ public final class TaskTools {
     static boolean canWork(Minecraft mc, Vec3 eye, List<Look> looks, double reach) {
         for (Look l : looks) {
             if (new net.minecraft.world.phys.AABB(l.pos()).distanceToSqr(eye) > reach * reach) continue;
+            if (!l.sight()) return true;
             if (l.face() == null ? BlockTools.visibleFrom(mc, eye, l.pos()) : faceClear(mc, eye, l.pos(), l.face())) return true;
         }
         return false;
@@ -447,6 +462,7 @@ public final class TaskTools {
         if (targets.isEmpty()) throw new ToolException("No positions given.");
         if (targets.size() > MAX_BLOCKS) throw new ToolException(targets.size() + " positions; at most " + MAX_BLOCKS + " per call.");
         String item = a.optString("item", null);
+        boolean air = a.optBool("airPlace", true);
         long interval = a.optLong("intervalMs", DEFAULT_INTERVAL, 0, 2000);
         long deadline = System.currentTimeMillis() + a.optLong("timeoutMs", 120_000, 1000, 600_000);
         boolean tagged = tagged(a);
@@ -468,7 +484,7 @@ public final class TaskTools {
                 stop = "time ran out; call batch-place again with the same positions to continue";
                 break;
             }
-            Object[] pick = onClient(() -> nextPlace(Minecraft.getInstance(), left, blockId));
+            Object[] pick = onClient(() -> nextPlace(Minecraft.getInstance(), left, blockId, air));
             @SuppressWarnings("unchecked")
             List<BlockPos> done = (List<BlockPos>) pick[1];
             already += done.size();
@@ -490,14 +506,14 @@ public final class TaskTools {
             }
             String err = refill(itemId);
             if (err == null) {
-                List<Look> supports = onClient(() -> supports(Minecraft.getInstance(), next));
+                List<Look> supports = air ? List.of(Look.reachOnly(next)) : onClient(() -> supports(Minecraft.getInstance(), next));
                 err = reachAndSee(supports, left, deadline);
             }
             if (err == null && onClient(() -> playerInside(Minecraft.getInstance(), next))) err = stepAside(left, deadline);
             BlockTools.Placed result = null;
             if (err == null) {
                 try {
-                    result = BlockTools.placeHeld(next, null, 300, log);
+                    result = BlockTools.placeHeld(next, null, air, 300, log);
                     if (!result.ok()) err = result.text();
                 } catch (ToolException e) {
                     err = e.getMessage();
@@ -524,7 +540,7 @@ public final class TaskTools {
     /**
      * 下一個要放的位置：已經是目標方塊的先排除（放在回傳的第二個元素），其餘挑旁邊已有方塊可貼的，最低優先、再來最近。
      */
-    private static Object[] nextPlace(Minecraft mc, Set<BlockPos> left, String blockId) {
+    private static Object[] nextPlace(Minecraft mc, Set<BlockPos> left, String blockId, boolean air) {
         List<BlockPos> done = new ArrayList<>();
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;
@@ -543,7 +559,7 @@ public final class TaskTools {
                     break;
                 }
             }
-            if (!support) continue;
+            if (!support && !air) continue;
             double score = p.getY() * 10_000.0 + Vec3.atCenterOf(p).distanceToSqr(eye);
             if (score < bestScore) {
                 bestScore = score;

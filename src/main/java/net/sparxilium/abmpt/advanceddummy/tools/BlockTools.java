@@ -52,6 +52,10 @@ import static net.sparxilium.abmpt.advanceddummy.tools.ToolSupport.*;
  * 再呼叫遊戲本身處理滑鼠點擊的同一套方法。
  */
 public final class BlockTools {
+    static final String AIR_PLACE_HELP = "Air placement, default true: click the target spot itself instead of the side of a "
+            + "neighbouring block. Works without a block to place against and without line of sight (fills water or lava behind a "
+            + "wall, floating blocks), only reach is checked. A real player cannot do this; plugins see the clicked block as the "
+            + "spot itself and anti-cheat plugins flag it. false = place like a player.";
     static final String MOVE_HINT = "Move closer first with move-to (or run-command tp for long distances).";
     static final com.google.gson.Gson COMPACT = new com.google.gson.GsonBuilder().disableHtmlEscaping().create();
     private static final String[] FACES = {"down", "up", "north", "south", "west", "east"};
@@ -100,12 +104,15 @@ public final class BlockTools {
                 a -> dig(new Args(a))));
 
         p.register(new Tool("place-block",
-                "Place the held block (or \"item\", moved to the hand first) at a position, against a neighbouring solid block. Reports "
-                        + "whether the server kept it (a protection plugin refusing shows as \"Not placed\") and the messages received.",
+                "Place the held block (or \"item\", moved to the hand first) at a position. By default by air placement: clicks the "
+                        + "spot itself, so no neighbouring block or line of sight is needed, only reach (see airPlace). With airPlace false "
+                        + "or against, it places against a neighbouring solid block like a player. Reports whether the server kept it "
+                        + "(a protection plugin refusing shows as \"Not placed\") and the messages received.",
                 formatParam(withBot(pos(Schema.object())
                         .string("item", "Item id or part of its custom name to hold first.", false)
-                        .enumeration("against", "Direction of the block to place against, seen from the target. Default: first solid "
-                                + "neighbour, below first.", false, FACES)
+                        .enumeration("against", "Direction of the block to place against, seen from the target (turns airPlace off). "
+                                + "Default: first solid neighbour, below first.", false, FACES)
+                        .bool("airPlace", AIR_PLACE_HELP, false)
                         .integer("settleMs", "How long to collect messages afterwards. Default 1000.", false))).build(),
                 a -> place(new Args(a))));
 
@@ -679,7 +686,7 @@ public final class BlockTools {
         long settle = a.optLong("settleMs", 1000, 0, 30_000);
         boolean tagged = tagged(a);
         holdFirst(item);
-        Placed p = placeHeld(pos, against, settle, log);
+        Placed p = placeHeld(pos, against, a.optBool("airPlace", true), settle, log);
         return ToolResult.text(p.text() + " cursor=" + p.cursor() + "\n" + messages(log, p.cursor(), tagged));
     }
 
@@ -691,6 +698,14 @@ public final class BlockTools {
      * 放之前就知道放不了時丟出 ToolException（訊息以 "Not placed:" 開頭）。不在 client 執行緒呼叫。
      */
     static Placed placeHeld(BlockPos pos, String against, long settle, MessageLog log) throws Exception {
+        return placeHeld(pos, against, false, settle, log);
+    }
+
+    /**
+     * air 為 true（隔空放置）時直接點目標那一格本身（空氣、水、岩漿等可取代的格子），不需要旁邊有方塊可貼，也不需要看得到；
+     * 只檢查觸及距離。against 有指定時一律照一般方式貼著那一面放。
+     */
+    static Placed placeHeld(BlockPos pos, String against, boolean air, long settle, MessageLog log) throws Exception {
         Object[] r = onClient(() -> {
             Minecraft mc = Minecraft.getInstance();
             requireInWorld(mc);
@@ -705,6 +720,12 @@ public final class BlockTools {
             if (!mc.player.mayBuild()) throw new ToolException("Not placed: the game mode does not allow building (adventure or spectator).");
             String blocker = entityInTheWay(mc, pos);
             if (blocker != null) throw new ToolException("Not placed: " + blocker + " is in the way at " + at(pos) + ".");
+            if (air && against == null) {
+                checkReach(mc, pos, at(pos));
+                Vec3 center = Vec3.atCenterOf(pos);
+                lookAt(mc, center);
+                return new Object[] {new BlockHitResult(center, Direction.UP, pos, false), id(target), null, "air"};
+            }
             List<Direction> order = against != null ? List.of(face(against))
                     : List.of(Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP);
             // 依序試每個相鄰的實心方塊；摸不到或視線被擋（例如樹葉）就換下一面
@@ -743,7 +764,8 @@ public final class BlockTools {
         String why = placed ? "" : onClient(() -> placeFailure(Minecraft.getInstance(), pos, result,
                 log.query(new MessageLog.Filter(cursor, null, null), 1).entries().isEmpty()));
         return new Placed(placed, placed
-                ? "Placed " + after + " at " + at(pos) + " against " + r[2] + " (" + r[3] + ")."
+                ? (r[2] == null ? "Placed " + after + " at " + at(pos) + " by air placement (clicked the spot itself)."
+                        : "Placed " + after + " at " + at(pos) + " against " + r[2] + " (" + r[3] + ").")
                 : "Not placed: " + at(pos) + " is still " + after + ". Reason: " + why, cursor);
     }
 

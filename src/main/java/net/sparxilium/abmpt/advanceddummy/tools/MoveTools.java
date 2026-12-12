@@ -335,15 +335,21 @@ public final class MoveTools {
 
     /** 由近到遠走到 radius 內的掉落物旁讓遊戲撿起。不在 client 執行緒呼叫。 */
     static Collected collect(int radius, String filter, int max, boolean dig, long deadline) throws Exception {
+        return collect(radius, filter, max, Safety.basic(dig), null, deadline);
+    }
+
+    /** where 不為 null 時只撿位置符合的掉落物；safety 是走路的選項。 */
+    static Collected collect(int radius, String filter, int max, Safety safety, java.util.function.Predicate<Vec3> where, long deadline)
+            throws Exception {
         Set<Integer> tried = new HashSet<>();
         List<String> failed = new ArrayList<>();
         int found = 0;
         while (tried.size() < max && System.currentTimeMillis() < deadline) {
-            Drop next = onClient(() -> nearestDrop(Minecraft.getInstance(), radius, filter, tried));
+            Drop next = onClient(() -> nearestDrop(Minecraft.getInstance(), radius, filter, tried, where));
             if (next == null) break;
             found++;
             tried.add(next.id());
-            String res = walk(next.pos().x, next.pos().z, (int) Math.floor(next.pos().y + 0.01), 0.6, false, Safety.basic(dig), true, deadline);
+            String res = walk(next.pos().x, next.pos().z, (int) Math.floor(next.pos().y + 0.01), 0.6, false, safety, true, deadline);
             // 掉落物剛丟出來有撿取延遲，多等一下
             boolean gone = false;
             for (int i = 0; i < 12 && !gone; i++) {
@@ -358,7 +364,8 @@ public final class MoveTools {
         return new Collected(found, failed);
     }
 
-    private static Drop nearestDrop(Minecraft mc, int radius, String filter, Set<Integer> tried) throws ToolException {
+    private static Drop nearestDrop(Minecraft mc, int radius, String filter, Set<Integer> tried, java.util.function.Predicate<Vec3> where)
+            throws ToolException {
         requireInWorld(mc);
         var p = mc.player;
         Drop best = null;
@@ -367,6 +374,7 @@ public final class MoveTools {
             if (e.isRemoved() || tried.contains(e.getId())) continue;
             String id = Items.id(e.getItem());
             if (filter != null && !id.equals(filter)) continue;
+            if (where != null && !where.test(e.position())) continue;
             double d = e.distanceToSqr(p);
             if (d > radius * radius || d >= bestD) continue;
             bestD = d;
