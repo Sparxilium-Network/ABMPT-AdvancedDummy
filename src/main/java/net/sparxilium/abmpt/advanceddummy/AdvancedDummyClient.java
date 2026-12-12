@@ -19,6 +19,8 @@ import net.sparxilium.abmpt.advanceddummy.tools.BookTools;
 import net.sparxilium.abmpt.advanceddummy.tools.EffectTools;
 import net.sparxilium.abmpt.advanceddummy.tools.EntityTools;
 import net.sparxilium.abmpt.advanceddummy.tools.MoveTools;
+import net.sparxilium.abmpt.advanceddummy.tools.TaskTools;
+import net.sparxilium.abmpt.advanceddummy.tools.WorldTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ScreenTools;
 import net.sparxilium.abmpt.advanceddummy.tools.HudTools;
 import net.sparxilium.abmpt.advanceddummy.tools.ItemTools;
@@ -89,6 +91,8 @@ public final class AdvancedDummyClient {
         new ItemTools(log).register(protocol);
         new EntityTools(log).register(protocol);
         new EffectTools().register(protocol);
+        new WorldTools().register(protocol);
+        new TaskTools(log).register(protocol);
         new ScreenTools(log).register(protocol);
         new BookTools(log).register(protocol);
         new MoveTools(log).register(protocol);

@@ -31,3 +31,14 @@
 ## 撿物（`pickup-nearby`）
 - 使用者決定：「要，用走的撿」。參數 radius（預設 8，最多 24）、item、max、dig、timeoutMs。
 - 由近到遠走到掉落物旁，共用 move-to 的尋路；以背包前後差異回報撿到的東西，並列出走不到的掉落物。
+
+## 第二批：時間、地形、門、安全移動、批次工作（2026-12-13）
+使用者從 14 項提案中選了 world_time、auto_door、inventory_transfer、batch_dig、batch_place，並要求改進 safe_move、scan_area；
+其餘（emergency_escape、auto_eat、auto_torch、light_map 獨立工具、build_structure 獨立工具、waypoints、nearby_threats）這次不做。
+- 工具名稱改成 kebab-case：`world-time`、`scan-area`、`batch-dig`、`batch-place`、`inventory-transfer`；auto_door 與 safe_move 併進 `move-to`（`doors`、`closeDoors`、`avoidWater`、`maxDrop`、`avoidMobs`），light_map 併進 `scan-area` 的暗處，build_structure 就是 `batch-place` 的座標清單。
+- 使用者決定：批次一次最多 512 格、動作間隔約 250 毫秒（可調 0–2000）；「第一次失敗就停」（不做 stopOnError 參數）；batch-dig 「從背包換到目前選的快捷欄格」；inventory-transfer 「給座標自己開箱、可精確數量」。
+- 未問而採用的預設：move-to 預設開木門並在走過後關上（鐵門當牆）；安全選項預設關閉；scan-area 最多 32 × 32 欄、48 格高。
+- 避開怪物是加成本而不是禁止：完全禁止時，目標在怪物附近就永遠走不到；結果會說明路線仍經過的步數。
+- 批次工作在每一格前找「摸得到且看得到」的站位（放置時要看得到貼著的那一面），因為只走到旁邊常被已放／未挖的方塊擋住視線。
+- 安全：batch-dig 不挖旁邊有岩漿、或範圍外上方有沙／礫石的方塊；inventory-transfer 拆疊後若游標還有東西只回報，不丟到地上。
+- 實體常數改用註冊表查（`BuiltInRegistries.ENTITY_TYPE`）：建置用的原版 jar 把常數放在 `EntityTypes`，NeoForge 執行時在 `EntityType`，直接引用會在其中一邊失敗。

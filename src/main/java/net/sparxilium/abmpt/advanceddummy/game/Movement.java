@@ -126,7 +126,8 @@ public final class Movement {
             // 很近時不跑，避免衝過頭
             if (goal.sprint && (goal.points.size() - index > 2 || dist > 2)) held.add(Key.SPRINT);
             boolean climb = !Double.isNaN(target.y) && target.y > p.getY() + 0.5 && dist < 1.6;
-            if ((p.horizontalCollision || climb) && p.onGround()) held.add(Key.JUMP);
+            // 在水裡要一直按跳才爬得上岸（遊戲在水中撞到牆、按住跳時把人往上推）
+            if ((p.horizontalCollision || climb) && (p.onGround() || p.isInWater() || p.isInLava())) held.add(Key.JUMP);
             for (Key k : Key.values()) if (!held.contains(k)) mapping(mc, k).setDown(false);
         } else if (tick >= untilTick) {
             stop("done");

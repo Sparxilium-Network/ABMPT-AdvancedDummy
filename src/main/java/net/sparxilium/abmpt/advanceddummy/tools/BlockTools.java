@@ -198,6 +198,38 @@ public final class BlockTools {
         return new BlockHitResult(hit, d, pos, false);
     }
 
+    /**
+     * 瞄準方塊：先瞄中心，視線被擋時改瞄看得到的面（離眼睛近的面優先）。都看不到時丟出第一個錯誤。需在 client 執行緒呼叫。
+     */
+    static BlockHitResult aimAny(Minecraft mc, BlockPos pos) throws ToolException {
+        try {
+            return aim(mc, pos, null);
+        } catch (ToolException first) {
+            Vec3 eye = mc.player.getEyePosition();
+            List<Direction> faces = new ArrayList<>(List.of(Direction.values()));
+            faces.sort(Comparator.comparingDouble(d -> Vec3.atCenterOf(pos)
+                    .add(d.getStepX() * 0.5, d.getStepY() * 0.5, d.getStepZ() * 0.5).distanceToSqr(eye)));
+            for (Direction d : faces) {
+                try {
+                    return aim(mc, pos, d);
+                } catch (ToolException ignored) {
+                    // 試下一面
+                }
+            }
+            throw first;
+        }
+    }
+
+    /** 從 eye 看得到 pos 的某一面（射線先碰到的就是這個方塊）。 */
+    static boolean visibleFrom(Minecraft mc, Vec3 eye, BlockPos pos) {
+        for (Direction d : Direction.values()) {
+            Vec3 face = Vec3.atCenterOf(pos).add(d.getStepX() * 0.49, d.getStepY() * 0.49, d.getStepZ() * 0.49);
+            BlockHitResult ray = mc.level.clip(new ClipContext(eye, face, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+            if (ray.getType() == HitResult.Type.MISS || ray.getBlockPos().equals(pos)) return true;
+        }
+        return false;
+    }
+
     static boolean visible(Minecraft mc, BlockPos pos) {
         Vec3 eye = mc.player.getEyePosition();
         BlockHitResult ray = mc.level.clip(new ClipContext(eye, Vec3.atCenterOf(pos), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
@@ -484,6 +516,50 @@ public final class BlockTools {
                 + "(use another side with against), or the item cannot be placed this way.";
     }
 
+    /**
+     * 用手上的東西挖掉一個方塊（給 batch-dig 用，花草、火把這類沒有碰撞箱的也挖）；方塊變成別的（通常是空氣）才算成功。
+     * 成功回傳 null，否則回傳原因。不在 client 執行緒呼叫。
+     */
+    static String breakBlock(BlockPos pos) throws Exception {
+        Object[] r;
+        try {
+            r = onClient(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                requireInWorld(mc);
+                BlockState state = loadedState(mc, pos);
+                if (state.isAir() || (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)) return null;
+                checkReach(mc, pos, id(state) + " at " + at(pos));
+                Long time = digTimeMs(mc, pos, state);
+                if (time == null) throw new ToolException(id(state) + " at " + at(pos) + " cannot be broken (unbreakable, or the game mode does not allow it).");
+                BlockHitResult hit = aimAny(mc, pos);
+                lookAt(mc, hit.getLocation());
+                return new Object[] {hit, time, state.getBlock()};
+            });
+        } catch (ToolException e) {
+            return e.getMessage();
+        }
+        if (r == null) return null;
+        BlockHitResult hit = (BlockHitResult) r[0];
+        long time = (Long) r[1];
+        sleep(100);
+        CompletableFuture<Boolean> done = onClient(() -> Digging.start(Minecraft.getInstance(), pos, hit.getDirection(), time + 5000));
+        try {
+            done.get(time + 10_000, TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            onClient(() -> {
+                Digging.cancel(Minecraft.getInstance());
+                return null;
+            });
+        }
+        // 等伺服器確認（被保護插件擋下時方塊會被放回來）
+        sleep(300);
+        String now = onClient(() -> {
+            BlockState st = Minecraft.getInstance().level.getBlockState(pos);
+            return st.getBlock() == r[2] ? id(st) : null;
+        });
+        return now == null ? null : now + " at " + at(pos) + " was not broken (the server or a protection plugin refused?)";
+    }
+
     /** 挖掉一個方塊（給 move-to 挖路用）；成功回傳 null，否則回傳原因。不在 client 執行緒呼叫。 */
     static String digInPath(BlockPos pos) throws Exception {
         Object[] r;
@@ -524,6 +600,57 @@ public final class BlockTools {
         return gone ? null : r[2] + " at " + at(pos) + " was not broken (the server or a protection plugin refused?)";
     }
 
+    /**
+     * 像右鍵一樣打開或關上門／柵欄門（給 move-to 用）；已經是想要的狀態時不動。成功回傳 null，否則回傳原因。
+     * 不在 client 執行緒呼叫。
+     */
+    static String toggleOpenable(BlockPos pos, boolean open) throws Exception {
+        BlockHitResult hit;
+        try {
+            hit = onClient(() -> {
+                Minecraft mc = Minecraft.getInstance();
+                requireInWorld(mc);
+                BlockState state = loadedState(mc, pos);
+                if (!net.sparxilium.abmpt.advanceddummy.game.PathFinder.isOpenable(state)) return null;
+                if (net.sparxilium.abmpt.advanceddummy.game.PathFinder.isOpen(state) == open) return null;
+                checkReach(mc, pos, id(state) + " at " + at(pos));
+                // 門的上下兩半都能開關：先試下半，視線被擋（常是被自己的上半擋住）再試上半
+                ToolException first = null;
+                for (BlockPos target : state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+                        ? List.of(pos, pos.above()) : List.of(pos)) {
+                    try {
+                        BlockHitResult h = aim(mc, target, null);
+                        lookAt(mc, h.getLocation());
+                        return h;
+                    } catch (ToolException e) {
+                        if (first == null) first = e;
+                    }
+                }
+                throw first;
+            });
+        } catch (ToolException e) {
+            return e.getMessage();
+        }
+        if (hit == null) return null;
+        sleep(100);
+        onClient(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            requireInWorld(mc);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            return null;
+        });
+        // 客戶端會先預測門已打開；等伺服器確認（被保護插件擋下時會改回來）再判斷
+        sleep(300);
+        for (int i = 0; i < 6; i++) {
+            sleep(100);
+            boolean done = onClient(() -> net.sparxilium.abmpt.advanceddummy.game.PathFinder.isOpen(
+                    Minecraft.getInstance().level.getBlockState(pos)) == open);
+            if (done) return null;
+        }
+        String name = onClient(() -> id(Minecraft.getInstance().level.getBlockState(pos)));
+        return "the " + name + " at " + at(pos) + " did not " + (open ? "open" : "close") + " (a protection plugin, or a redstone signal holding it?)";
+    }
+
     private static void holdFirst(String item) throws Exception {
         if (item == null) return;
         onClient(() -> {
@@ -542,6 +669,18 @@ public final class BlockTools {
         long settle = a.optLong("settleMs", 1000, 0, 30_000);
         boolean tagged = tagged(a);
         holdFirst(item);
+        Placed p = placeHeld(pos, against, settle, log);
+        return ToolResult.text(p.text() + " cursor=" + p.cursor() + "\n" + messages(log, p.cursor(), tagged));
+    }
+
+    /** 放置的結果：是否真的放上去了、說明文字、放之前的訊息游標。 */
+    record Placed(boolean ok, String text, long cursor) {}
+
+    /**
+     * 把手上的方塊放到 pos（依序試每個可以貼著放的面），等 settle 毫秒後確認伺服器有沒有留下來。
+     * 放之前就知道放不了時丟出 ToolException（訊息以 "Not placed:" 開頭）。不在 client 執行緒呼叫。
+     */
+    static Placed placeHeld(BlockPos pos, String against, long settle, MessageLog log) throws Exception {
         Object[] r = onClient(() -> {
             Minecraft mc = Minecraft.getInstance();
             requireInWorld(mc);
@@ -593,10 +732,9 @@ public final class BlockTools {
         boolean placed = !after.equals(r[1]);
         String why = placed ? "" : onClient(() -> placeFailure(Minecraft.getInstance(), pos, result,
                 log.query(new MessageLog.Filter(cursor, null, null), 1).entries().isEmpty()));
-        return ToolResult.text((placed
+        return new Placed(placed, placed
                 ? "Placed " + after + " at " + at(pos) + " against " + r[2] + " (" + r[3] + ")."
-                : "Not placed: " + at(pos) + " is still " + after + ". Reason: " + why)
-                + " cursor=" + cursor + "\n" + messages(log, cursor, tagged));
+                : "Not placed: " + at(pos) + " is still " + after + ". Reason: " + why, cursor);
     }
 
     private ToolResult placeEntity(Args a) throws Exception {

@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -48,7 +49,9 @@ public final class MoveTools {
                 "Walk to x/z (optionally y) by pressing the movement keys like a player (not a teleport: pressure plates, region "
                         + "plugins and anti-cheat see normal movement). Finds a path around obstacles (walks, jumps up one block, drops "
                         + "up to three; avoids lava, fire, cactus and similar) within the loaded area; with dig true it also breaks "
-                        + "leaves, logs, dirt and other soft blocks in the way. Stops when it arrives, is stuck, a screen opens or the "
+                        + "leaves, logs, dirt and other soft blocks in the way. Opens wooden doors and fence gates on the way and "
+                        + "closes them behind (doors false: treat them as walls). Safety options: avoidWater, maxDrop, avoidMobs. "
+                        + "Stops when it arrives, is stuck, a screen opens or the "
                         + "time runs out; re-plans up to 3 times when stuck. If no full path is found it walks to the closest reachable "
                         + "point and says so. Returns the result, final position and messages.",
                 formatParam(withBot(Schema.object()
@@ -59,6 +62,12 @@ public final class MoveTools {
                         .bool("dig", "Break soft blocks (leaves, logs, dirt, sand...; not containers or hard stone) that block the "
                                 + "way. Default false.", false)
                         .bool("path", "Find a path around obstacles. Default true; false walks in a straight line.", false)
+                        .bool("doors", "Open wooden doors and fence gates in the way (not iron doors). Default true.", false)
+                        .bool("closeDoors", "Close the doors and gates it opened once through. Default true.", false)
+                        .bool("avoidWater", "Never step into water. Default false.", false)
+                        .integer("maxDrop", "Drop down at most this many blocks at a time (0-3). Default 3.", false)
+                        .integer("avoidMobs", "Keep this many blocks away from hostile mobs where possible (0-16; positions are "
+                                + "taken when planning, and it may still pass close if there is no other way). Default 0 (off).", false)
                         .number("tolerance", "Stop this close (blocks). Default 0.5.", false)
                         .integer("timeoutMs", "Default 30000, max 120000.", false))).build(),
                 a -> moveTo(new Args(a))));
@@ -94,34 +103,63 @@ public final class MoveTools {
         boolean path = a.optBool("path", true);
         double tolerance = a.optDouble("tolerance", 0.5, 0.1, 10);
         long timeout = a.optLong("timeoutMs", 30_000, 100, 120_000);
+        Safety safety = new Safety(dig, a.optBool("doors", true), a.optBool("closeDoors", true), a.optBool("avoidWater", false),
+                (int) a.optLong("maxDrop", 3, 0, 3), (int) a.optLong("avoidMobs", 0, 0, 16));
         boolean tagged = tagged(a);
         Object[] begin = begin();
-        String result = walk(x, z, y, tolerance, sprint, dig, path, System.currentTimeMillis() + timeout);
+        String result = walk(x, z, y, tolerance, sprint, safety, path, System.currentTimeMillis() + timeout);
         return ToolResult.text("Result: " + result + "\n" + position((double[]) begin[1]) + "\n" + messages(log, (Long) begin[0], tagged));
     }
 
+    /** move-to 的尋路與安全選項。 */
+    record Safety(boolean dig, boolean doors, boolean closeDoors, boolean avoidWater, int maxDrop, int avoidMobs) {
+        static Safety basic(boolean dig) {
+            return new Safety(dig, true, true, false, 3, 0);
+        }
+
+        /** 規劃當下的尋路選項（怪物位置在這時取樣）。需在 client 執行緒呼叫。 */
+        PathFinder.Options options(Minecraft mc) {
+            List<Vec3> mobs = new ArrayList<>();
+            if (avoidMobs > 0) {
+                for (Entity e : mc.level.getEntitiesOfClass(Entity.class, mc.player.getBoundingBox().inflate(48),
+                        e -> e instanceof Enemy && e.isAlive())) mobs.add(e.position());
+            }
+            return new PathFinder.Options(dig, doors, avoidWater, maxDrop, mobs, avoidMobs);
+        }
+    }
+
     /** 走到目標，回傳結果說明。不在 client 執行緒呼叫。 */
-    private String walk(double gx, double gz, Integer gy, double tol, boolean sprint, boolean dig, boolean usePath, long deadline) throws Exception {
+    static String walk(double gx, double gz, Integer gy, double tol, boolean sprint, Safety safety, boolean usePath, long deadline) throws Exception {
         if (!usePath) return follow(List.of(new Vec3(gx, Double.NaN, gz)), tol, sprint, deadline);
         int replans = 0;
-        int dug = 0;
+        Counts counts = new Counts();
         while (true) {
-            PathFinder.Result r = onClient(() -> {
+            Object[] planned = onClient(() -> {
                 Minecraft mc = Minecraft.getInstance();
                 requireInWorld(mc);
-                return PathFinder.find(mc.level, BlockPos.containing(mc.player.position().add(0, 0.2, 0)), gx, gz, gy, tol, dig, MAX_NODES);
+                PathFinder.Options o = safety.options(mc);
+                PathFinder.Result res = PathFinder.find(mc.level, BlockPos.containing(mc.player.position().add(0, 0.2, 0)), gx, gz, gy, tol, o, MAX_NODES);
+                int near = 0;
+                for (PathFinder.Step st : res.steps()) if (o.nearMob(st.feet())) near++;
+                return new Object[] {res, near, o.mobs().size()};
             });
+            PathFinder.Result r = (PathFinder.Result) planned[0];
+            counts.nearMobs = (Integer) planned[1];
+            counts.mobs = (Integer) planned[2];
             if (r.steps().isEmpty()) {
-                if (r.complete()) return finish(follow(List.of(new Vec3(gx, Double.NaN, gz)), tol, sprint, deadline), dug);
+                if (r.complete()) return finish(follow(List.of(new Vec3(gx, Double.NaN, gz)), tol, sprint, deadline), counts);
                 String straight = follow(List.of(new Vec3(gx, Double.NaN, gz)), tol, sprint, deadline);
-                return "no path found (searched " + r.explored() + " positions" + (dig ? "" : "; dig true may help")
+                return "no path found (searched " + r.explored() + " positions" + (safety.dig() ? "" : "; dig true may help")
+                        + (safety.avoidWater() || safety.maxDrop() < 3 ? "; the safety options may rule out every way" : "")
                         + "); walked straight instead: " + straight;
             }
             String res = "arrived";
             List<Vec3> seg = new ArrayList<>();
+            List<PathFinder.Step> steps = r.steps();
             boolean failed = false;
-            for (PathFinder.Step s : r.steps()) {
-                if (!s.dig().isEmpty()) {
+            for (int i = 0; i < steps.size() && !failed; i++) {
+                PathFinder.Step s = steps.get(i);
+                if (!s.dig().isEmpty() || !s.open().isEmpty()) {
                     res = follow(seg, 0.3, false, deadline);
                     seg.clear();
                     if (!res.equals("arrived")) {
@@ -130,11 +168,34 @@ public final class MoveTools {
                     }
                     for (BlockPos b : s.dig()) {
                         String err = BlockTools.digInPath(b);
-                        if (err != null) return "stopped: could not dig the way: " + err + (dug > 0 ? " (dug " + dug + " block(s) before)" : "");
-                        dug++;
+                        if (err != null) return finish("stopped: could not dig the way: " + err, counts);
+                        counts.dug++;
+                    }
+                    for (BlockPos b : s.open()) {
+                        String err = BlockTools.toggleOpenable(b, true);
+                        if (err != null) return finish("stopped: " + err, counts);
+                        counts.opened++;
                     }
                 }
                 seg.add(Vec3.atBottomCenterOf(s.feet()));
+                if (!s.open().isEmpty()) {
+                    // 穿過門口：走到門的位置與下一步（下一步沒有要挖或開門時），再把門關上
+                    boolean next = i + 1 < steps.size() && steps.get(i + 1).dig().isEmpty() && steps.get(i + 1).open().isEmpty();
+                    if (next) seg.add(Vec3.atBottomCenterOf(steps.get(++i).feet()));
+                    res = follow(seg, 0.3, false, deadline);
+                    seg.clear();
+                    if (!res.equals("arrived")) {
+                        failed = true;
+                        break;
+                    }
+                    if (safety.closeDoors() && next) {
+                        for (BlockPos b : s.open()) {
+                            String err = BlockTools.toggleOpenable(b, false);
+                            if (err != null) counts.notClosed.add(err);
+                            else counts.closed++;
+                        }
+                    }
+                }
             }
             if (!failed) {
                 if (r.complete() && !seg.isEmpty()) {
@@ -144,20 +205,41 @@ public final class MoveTools {
                 res = follow(seg, r.complete() ? tol : 0.35, sprint, deadline);
             }
             if (res.equals("arrived")) {
-                return r.complete() ? finish("arrived", dug)
-                        : finish("partial: reached the closest reachable point (" + (dig ? "" : "no full path without digging, or ")
-                        + "outside the loaded area / search limit); call move-to again from here", dug);
+                return r.complete() ? finish("arrived", counts)
+                        : finish("partial: reached the closest reachable point (" + (safety.dig() ? "" : "no full path without digging, or ")
+                        + "outside the loaded area / search limit" + limits(safety) + "); call move-to again from here", counts);
             }
             if (res.equals("stuck") && replans < MAX_REPLANS && System.currentTimeMillis() < deadline) {
                 replans++;
                 continue;
             }
-            return finish(res + (replans > 0 ? " (re-planned " + replans + " time(s))" : ""), dug);
+            return finish(res + (replans > 0 ? " (re-planned " + replans + " time(s))" : ""), counts);
         }
     }
 
-    private static String finish(String result, int dug) {
-        return dug > 0 ? result + "; dug " + dug + " block(s) on the way" : result;
+    /** 可能讓路線走不通的選項。 */
+    private static String limits(Safety s) {
+        List<String> l = new ArrayList<>();
+        if (s.avoidWater()) l.add("avoidWater");
+        if (s.maxDrop() < 3) l.add("maxDrop " + s.maxDrop());
+        if (!s.doors()) l.add("doors false");
+        return l.isEmpty() ? "" : "; " + String.join(", ", l) + " may rule out the way";
+    }
+
+    /** 一次 move-to 途中做的事。 */
+    private static final class Counts {
+        int dug, opened, closed, nearMobs, mobs;
+        final List<String> notClosed = new ArrayList<>();
+    }
+
+    private static String finish(String result, Counts c) {
+        StringBuilder sb = new StringBuilder(result);
+        if (c.dug > 0) sb.append("; dug ").append(c.dug).append(" block(s) on the way");
+        if (c.opened > 0) sb.append("; opened ").append(c.opened).append(" door(s)/gate(s)").append(c.closed > 0 ? ", closed " + c.closed : "");
+        if (!c.notClosed.isEmpty()) sb.append("; left open: ").append(String.join("; ", c.notClosed));
+        if (c.nearMobs > 0) sb.append("; the planned path passed within the avoidMobs distance of a monster at ").append(c.nearMobs)
+                .append(" step(s) (no way around)");
+        return sb.toString();
     }
 
     /** 走過路線上的點，回傳 Movement 的結果。 */
@@ -228,26 +310,9 @@ public final class MoveTools {
         long deadline = System.currentTimeMillis() + timeout;
         Object[] begin = begin();
         Map<String, Integer> before = onClient(() -> inventoryCounts(Minecraft.getInstance()));
-        Set<Integer> tried = new HashSet<>();
-        List<String> failed = new ArrayList<>();
-        int found = 0;
-        while (tried.size() < max && System.currentTimeMillis() < deadline) {
-            Drop next = onClient(() -> nearestDrop(Minecraft.getInstance(), radius, filter, tried));
-            if (next == null) break;
-            found++;
-            tried.add(next.id());
-            String res = walk(next.pos().x, next.pos().z, (int) Math.floor(next.pos().y + 0.01), 0.6, false, dig, true, deadline);
-            // 掉落物剛丟出來有撿取延遲，多等一下
-            boolean gone = false;
-            for (int i = 0; i < 12 && !gone; i++) {
-                sleep(100);
-                gone = onClient(() -> {
-                    Entity e = Minecraft.getInstance().level.getEntity(next.id());
-                    return e == null || e.isRemoved();
-                });
-            }
-            if (!gone) failed.add(next.item() + String.format(Locale.ROOT, " at %.1f %.1f %.1f", next.pos().x, next.pos().y, next.pos().z) + " (" + res + ")");
-        }
+        Collected c = collect(radius, filter, max, dig, deadline);
+        int found = c.found();
+        List<String> failed = c.failed();
         Map<String, Integer> after = onClient(() -> inventoryCounts(Minecraft.getInstance()));
         StringBuilder sb = new StringBuilder();
         if (found == 0) {
@@ -264,6 +329,33 @@ public final class MoveTools {
             if (System.currentTimeMillis() >= deadline) sb.append("Stopped: time ran out.\n");
         }
         return ToolResult.text(sb + position((double[]) begin[1]) + "\n" + messages(log, (Long) begin[0], tagged));
+    }
+
+    record Collected(int found, List<String> failed) {}
+
+    /** 由近到遠走到 radius 內的掉落物旁讓遊戲撿起。不在 client 執行緒呼叫。 */
+    static Collected collect(int radius, String filter, int max, boolean dig, long deadline) throws Exception {
+        Set<Integer> tried = new HashSet<>();
+        List<String> failed = new ArrayList<>();
+        int found = 0;
+        while (tried.size() < max && System.currentTimeMillis() < deadline) {
+            Drop next = onClient(() -> nearestDrop(Minecraft.getInstance(), radius, filter, tried));
+            if (next == null) break;
+            found++;
+            tried.add(next.id());
+            String res = walk(next.pos().x, next.pos().z, (int) Math.floor(next.pos().y + 0.01), 0.6, false, Safety.basic(dig), true, deadline);
+            // 掉落物剛丟出來有撿取延遲，多等一下
+            boolean gone = false;
+            for (int i = 0; i < 12 && !gone; i++) {
+                sleep(100);
+                gone = onClient(() -> {
+                    Entity e = Minecraft.getInstance().level.getEntity(next.id());
+                    return e == null || e.isRemoved();
+                });
+            }
+            if (!gone) failed.add(next.item() + String.format(Locale.ROOT, " at %.1f %.1f %.1f", next.pos().x, next.pos().y, next.pos().z) + " (" + res + ")");
+        }
+        return new Collected(found, failed);
     }
 
     private static Drop nearestDrop(Minecraft mc, int radius, String filter, Set<Integer> tried) throws ToolException {
@@ -283,7 +375,7 @@ public final class MoveTools {
         return best;
     }
 
-    private static Map<String, Integer> inventoryCounts(Minecraft mc) {
+    static Map<String, Integer> inventoryCounts(Minecraft mc) {
         Map<String, Integer> m = new LinkedHashMap<>();
         var inv = mc.player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -293,7 +385,7 @@ public final class MoveTools {
         return m;
     }
 
-    private static String normalize(String id) {
+    static String normalize(String id) {
         String s = id.trim().toLowerCase(Locale.ROOT);
         return s.contains(":") ? s : "minecraft:" + s;
     }
@@ -301,7 +393,7 @@ public final class MoveTools {
     // ---- 共用 ----
 
     /** 記下目前的訊息游標與位置。 */
-    private Object[] begin() throws Exception {
+    Object[] begin() throws Exception {
         return onClient(() -> {
             Minecraft mc = Minecraft.getInstance();
             requireInWorld(mc);
@@ -311,7 +403,7 @@ public final class MoveTools {
         });
     }
 
-    private static String position(double[] from) throws Exception {
+    static String position(double[] from) throws Exception {
         sleep(150);
         return onClient(() -> {
             var p = Minecraft.getInstance().player;

@@ -1,6 +1,6 @@
 # MCP 工具一覽
 
-> 最後修改：2026-12-10 ｜ 基於 commit：eeb3e47
+> 最後修改：2026-12-13 ｜ 基於 commit：834dc2b
 
 [English](MCP-TOOLS.md) ｜ 繁體中文
 
@@ -14,7 +14,7 @@
 - **正規表示式**：`match`／`expect` 使用 **Java** 正規表示式（TestDummy 是 JavaScript，一般寫法相同），比對去掉顏色後的純文字。
 - **訊息紀錄**：最多 500 筆，類型 `chat`、`system`、`actionbar`、`title`、`subtitle`、`event`（spawn、disconnected、death、respawn、kick，以及右上角提示 `toast [advancement/task] 標題: 說明`、`toast [tutorial] ...`、`toast [recipe] New recipes unlocked: Stone Bricks (minecraft:stone_bricks)`（同一個 tick 解鎖的配方合併成一則）、`toast [system] ...`）。`send-chat`／`run-command` 回傳的 `cursor` 可以當作 `sinceId`。
 - **按鈕**：有點擊、懸停或 insertion 的訊息，會在下方列出 `button [n] "文字" run_command /x (hover: ...)`。
-- **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`、`pickup-nearby`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
+- **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`、`pickup-nearby`、`batch-dig`、`batch-place`、`inventory-transfer`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
 - **像玩家一樣**：`move-to`／`press-keys` 用按鍵走路（`move-to` 會在已載入範圍內尋路繞過障礙，遠距離可用 `run-command tp`）。對方塊與實體的動作會先轉頭看向目標，並照玩家的觸及距離（生存 3／4.5 格，創造 5 格）與視線檢查；超出或被擋住時回報原因，不會像作弊一樣直接送封包。
 - **純文字優先**：畫面（Dialog、鐵砧、確認、斷線、死亡、書本）用 `get-screen` 讀成文字，不需要截圖；`screenshot` 只在要看畫面外觀時使用。
 - **聊天長度**：`send-chat`、`run-command`、`click-chat` 送出的內容最多 256 字（含開頭的 `/`），和聊天欄相同；超過時伺服器會斷線，所以直接回錯誤。很長的設定指令請從伺服器主控台執行。
@@ -60,8 +60,13 @@
 | `fill-screen` | `index` 或 `label`（畫面上只有一個同類元件時可省略）、`text`／`checked`／`value`（滑桿 0–1）／`option`（循環按鈕）、`waitMs`、`format` | **TestDummy 沒有的功能。** 填寫畫面上的輸入：Dialog 的文字、勾選、數值範圍、選項，鐵砧改名欄（伺服器會像打字一樣收到）。`label` 也會比對元件前面的文字。超過長度限制時回錯誤。 |
 | `read-book` | `slot`（預設手上的書）、`format` | **TestDummy 沒有的功能。** 不打開就讀成書或書與羽毛筆：標題、作者、世代、每一頁的文字。畫面上打開的書（講台、插件）用 `get-screen`。 |
 | `edit-book` | `pages`（最多 100 頁、每頁 1024 字）、`title`（最多 32 字，簽名）、`waitMs`、`format` | **TestDummy 沒有的功能。** 書寫主手或副手的書與羽毛筆（像在書本畫面打字後按完成）；有 `title` 時簽名成成書。回傳之後的書。 |
-| `move-to` | `x`、`z`、`y`（選填）、`sprint`、`dig`、`path`（預設 true）、`tolerance`（預設 0.5）、`timeoutMs`（預設 30000）、`format` | **TestDummy 沒有的功能。** 用按鍵走到 x/z（不是傳送：壓力板、區域插件、反作弊看到的是正常移動）。在已載入範圍內尋路：走路（含斜走）、跳上一格、往下掉最多三格，避開岩漿、火、仙人掌、岩漿塊、甜莓叢、蜘蛛網與粉雪。`dig: true` 另外挖開擋路的軟方塊（樹葉、原木、泥土、沙；不挖容器、硬石頭，也不挖上面有沙或礫石的方塊）。卡住時最多重新規劃 3 次。找不到完整路線時走到最近能到的地方並回報「partial」。`path: false` 照舊直線走。回傳結果、最後位置與訊息。 |
+| `move-to` | `x`、`z`、`y`（選填）、`sprint`、`dig`、`path`（預設 true）、`doors`（預設 true）、`closeDoors`（預設 true）、`avoidWater`、`maxDrop`（0–3，預設 3）、`avoidMobs`（0–16，預設 0）、`tolerance`（預設 0.5）、`timeoutMs`（預設 30000）、`format` | **TestDummy 沒有的功能。** 用按鍵走到 x/z（不是傳送：壓力板、區域插件、反作弊看到的是正常移動）。在已載入範圍內尋路：走路（含斜走）、跳上一格、往下掉最多三格，避開岩漿、火、仙人掌、岩漿塊、甜莓叢、蜘蛛網和細雪。路上有木門、柵欄門時會打開穿過去（順著門的方向，不會從側面），過去後關上；鐵門當成牆；`doors: false` 把所有門都當成牆。安全選項：`avoidWater` 不走進水裡，`maxDrop` 限制每次往下掉幾格，`avoidMobs` 在有別條路時離敵對生物這麼多格以上（位置在規劃時取樣；真的只能經過時結果會說明）。`dig: true` 會挖開擋路的軟方塊（樹葉、原木、泥土、沙；不挖容器、門、硬石頭，以及上面有沙或礫石的方塊）。卡住時重新規劃，最多 3 次。找不到完整路線時走到最近能到的地方並回報 "partial"（會列出可能擋住路線的安全選項）。`path: false` 照直線走。回傳結果（含開關了幾扇門、挖了幾塊）、最後位置與訊息。 |
 | `pickup-nearby` | `radius`（預設 8，最多 24）、`item`、`max`（預設 20）、`dig`、`timeoutMs`（預設 60000）、`format` | **TestDummy 沒有的功能。** 由近到遠走到附近的掉落物旁讓遊戲撿起（和 `move-to` 一樣會尋路）。回傳撿進背包的東西，以及走不到的掉落物。 |
+| `batch-dig` | `x1`、`y1`、`z1`、`x2`、`y2`、`z2`、`blocks`、`tool`（預設 true）、`pickup`（預設 true）、`intervalMs`（預設 250）、`timeoutMs`（預設 120000，最多 600000）、`format` | **TestDummy 沒有的功能。** 挖掉一個範圍內的所有方塊（最多 512 塊；跳過空氣和液體；`blocks` 可限定方塊 id，支援 `*`，例如 `*_ore`）。由上層往下、由近到遠；每一塊都先走到摸得到、看得到的位置（會尋路），`tool` 開著時從背包挑最快又能掉落物品的工具換到目前選的快捷欄格（快壞的工具不用）。遇到第一個走不到或挖不掉的方塊、挖了會讓岩漿流進來、或範圍外上方的沙／礫石會掉下來時就停下並說明原因。挖完撿起掉落物。回傳挖了幾塊、用過的工具、背包多了什麼、位置與訊息。用同一個範圍再呼叫一次會接著挖。 |
+| `batch-place` | `positions`（`"x y z"` 字串）或 `x1`…`z2`（一個範圍）、`item`、`intervalMs`（預設 250）、`timeoutMs`（預設 120000，最多 600000）、`format` | **TestDummy 沒有的功能。** 像玩家一樣在最多 512 個位置放方塊，用座標清單就能蓋地板、牆、橋、樓梯。順序：低的先放，而且一律挑旁邊已經有方塊可貼的位置。會走到摸得到、看得到要貼的那一面的位置；手上那疊用完時從背包補；自己站在要放的位置時會先讓開。已經是該方塊的位置跳過。遇到第一個放不了的位置（被佔住、沒有可貼的面、方塊用完、伺服器拒絕）就停下並說明原因。 |
+| `inventory-transfer` | `direction`（`take` / `store`）、`x`、`y`、`z`（選填）、`items`、`count`、`keepOpen`、`format` | **TestDummy 沒有的功能。** 在背包和容器之間搬物品。給 x/y/z 時會走過去自己打開容器、搬完關上；沒給時用目前開著的視窗。`items` 限定物品（id 完全相同的優先，否則比對 id 或自訂名稱的一部分）；`count` 剛好搬這麼多個（只能搭配一種物品，必要時拆疊）。`store` 沒給 `items` 時只搬主背包，不動快捷欄、盔甲和副手。回傳實際搬了什麼（以背包前後比對），數量不夠或空間不足時會說明。 |
+| `world-time` | （無） | **TestDummy 沒有的功能。** 第幾天、時間（刻數與時鐘）、白天或夜晚（雷雨時白天也算暗）、天氣、月相、現在能不能睡覺、距離日落和距離可以睡覺（或還能睡多久）的時間，以及時間有沒有在走（隔半秒取樣兩次，看得出日夜循環被關掉）。 |
+| `scan-area` | `radius`（預設 8，最多 16）或 `x1`、`z1`、`x2`、`z2`（最多 32 × 32）、`yMin`、`yMax`（預設腳的高度 ±8，最多 48 格高）、`grid` | **TestDummy 沒有的功能。** 只讀的地形摘要（已載入的區塊）：每一欄站得住的地面高度、水和岩漿、4 格以上的落差、怪物能生成的暗處（每一層地面都看，屋頂下和洞穴裡也算）以及其中現在就夠暗的，還有最常見的方塊。`grid: true` 加上高度圖（`~` 水、`L` 岩漿、`.` 範圍內沒有地面、`P` 玩家）。 |
 | `press-keys` | `keys`（`forward`、`back`、`left`、`right`、`jump`、`sneak`、`sprint`）、`durationMs`（預設 500）、`format` | **TestDummy 沒有的功能。** 同時按住幾個移動鍵一段時間（跳一下、蹲下、側移）。先用 `look` 轉向。回傳位置變化與訊息。 |
 | `read-effects` | `sinceId`、`types`（`sound`／`particle`）、`match`、`maxDistance`、`limit`（預設 50）、`timeoutMs` | **TestDummy 沒有的功能。** 伺服器送來的音效與粒子（不含客戶端自己的腳步聲與環境音），檢查插件有沒有播放：id、類別、音量、音高／數量、範圍、速度、位置、距離、音效跟隨的實體。最多保留 1000 筆，和訊息紀錄分開。 |
 | `screenshot` | `scale`（0.05–1，預設 0.5）、`x`、`y`、`width`、`height` | **TestDummy 沒有的功能。** 擷取遊戲畫面（含 GUI），可裁切與縮小，以 PNG 圖片回傳。視窗最小化時無法截圖（不會繪製畫面），在背景沒有焦點則可以。只在需要看畫面時使用。 |

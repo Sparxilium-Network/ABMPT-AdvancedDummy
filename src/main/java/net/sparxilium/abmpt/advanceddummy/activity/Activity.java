@@ -25,7 +25,7 @@ public final class Activity {
 
     /** 只讀取狀態、不改變遊戲的工具（聊天欄說明選「只有動作」時不說明）。 */
     static final Set<String> READ_ONLY = Set.of("bot-status", "block-info", "find-blocks", "get-hud", "get-screen", "get-window",
-            "list-entities", "list-inventory", "read-book", "read-chat", "read-effects", "screenshot", "wait-for-message");
+            "list-entities", "list-inventory", "read-book", "read-chat", "read-effects", "scan-area", "screenshot", "wait-for-message", "world-time");
 
     /** 不顯示的參數：相容用、格式、連線位址（可能是內部 IP）、游標與逾時。 */
     private static final Set<String> HIDDEN_ARGS = Set.of("bot", "format", "host", "port", "sinceId", "timeout", "timeoutMs");

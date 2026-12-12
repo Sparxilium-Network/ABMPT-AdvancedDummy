@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-10 ｜ 基於 commit：effe049
+> 最後修改：2026-12-13 ｜ 基於 commit：834dc2b
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -31,7 +31,9 @@ ClientTickEvent.Pre ──► Movement（每 tick 重新按住移動鍵、沿 Pa
 - **視窗圖示與標題**：`WindowBrandMixin` 在 `Window.setIcon(PackMetadataResources, IconSet)` 改用私有的 `setIcon(List)`（`WindowAccessor`）設定我們的圖示，並記下原版來源。`window.properties` 的 `icon`、`title` 各有時機（`ALWAYS`、`MCP_RUNNING`、`MCP_MODE`、`OFF`）；`WindowBrand.tick` 只在要用的圖示改變時重新套用（原版、內建，或以大小與修改時間辨識的 `custom-icon.png`），標題後綴改變時才呼叫 `updateTitle`。`WindowTitleMixin` 在 `Minecraft.createTitle` 後面加上後綴。自訂圖示用前以 `NativeImage` 檢查（PNG 簽章、正方形、16–1024 像素、4 MB）；`SettingsScreen.onFilesDrop` 匯入拖曳進來的 PNG，`Blaze3D.openPath` 開啟資料夾。圖示在模組初始化之前就設定，所以設定透過 `Platform.configDir()` 延遲讀取。
 - **背景模式**：總開關加上 `background.properties` 的各項。mixin 取消 `Minecraft.pauseIfInactive`（失焦自動暫停）；取消 `MouseHandler.grabMouse`（自動鎖滑鼠），但使用者按鍵或點擊後 0.5 秒內的鎖定放行；讓 `SoundEngine.calculateVolume` 回傳 0（一律或只在失焦時）；不顯示提示。只在記憶體中生效，不改 `options.txt`。
 - **AI 動作**：`McpProtocol` 在執行每個工具前通知；`Activity` 保留最近 5 次呼叫（工具名稱加重點參數，不含 `host`／`port`），並負責聊天欄說明（有頻率限制；`SERVER` 用 `ClientPacketListener.sendChat`，`LOCAL` 用 `ChatComponent.addClientSystemMessage`）與輸入鎖定（`lockMode`：以 `McpModeKey` 按鍵對應切換的手動 MCP 模式，預設右 Alt；或另外在每次呼叫後 15 秒）。`InputLockKeyboardMixin`／`InputLockMouseMixin` 在鎖定時取消使用者的按鍵、輸入字元、滑鼠按鈕、滾輪、移動與拖放檔案；放開一律放行。`InputLockKeySyncMixin` 另外跳過 `KeyMapping.setAll()`：關閉畫面或視窗重新取得焦點時，遊戲會用它重新讀取實體按鍵狀態，鎖定中跳過，按住的鍵就不會漏進去。鎖定在每個畫面都有效，包括主選單。鎖定時其他按鍵都被擋掉，所以切換鍵直接在 mixin 裡比對。26.x 的按鍵代碼是 SDL scancode（`InputConstants.KEY_RALT` = 230），不是 GLFW 代碼。MCP 工具不經過 `KeyboardHandler`／`MouseHandler`，不受影響。
-- **尋路**：`game/PathFinder` 是在 client 執行緒上跑的有上限 A*（只用已載入的區塊，最多 40,000 個節點），節點是腳的位置：走路（兩側都通時可斜走）、跳上一格、往下掉最多三格，避開岩漿、火、仙人掌、岩漿塊、甜莓叢、蜘蛛網與粉雪。開 `dig` 時可以挖開東西南北方向的軟方塊（硬度 3 以下、沒有方塊實體、上面不是會掉落的方塊）。找不到完整路線時回傳到最近節點的部分路線。`MoveTools` 用 `Movement.follow` 走每一段，用 `BlockTools.digInPath` 挖（瞄準、觸及距離與視線檢查和 `dig-block` 相同），卡住時最多重新規劃 3 次。`pickup-nearby` 共用同一套走法。
+- **尋路**：`game/PathFinder` 是在 client 執行緒上跑的有上限 A*（只用已載入的區塊，最多 40,000 個節點），節點是腳的位置：走路（兩側都通時可斜走）、跳上一格、往下掉最多三格，避開岩漿、火、仙人掌、岩漿塊、甜莓叢、蜘蛛網與粉雪。開 `dig` 時可以挖開東西南北方向的軟方塊（硬度 3 以下、沒有方塊實體、上面不是會掉落的方塊）。關著的木門與柵欄門（順著門的朝向穿過）會成為帶有 `open` 清單的一步；門和柵欄門一律不挖。`PathFinder.Options` 帶著 `move-to` 的安全選項：`avoidWater`（水既不能穿過也不能站）、`maxDrop`，以及規劃當下取樣的敵對生物位置：在 `avoidMobs` 格以內的節點加成本（是懲罰不是禁止，沒有別條路時仍找得到路線）。找不到完整路線時回傳到最近節點的部分路線。`MoveTools` 用 `Movement.follow` 走每一段（在水裡一直按跳，才爬得上岸），用 `BlockTools.digInPath` 挖（瞄準、觸及距離與視線檢查和 `dig-block` 相同），用 `BlockTools.toggleOpenable` 開門（等伺服器確認，門的上下兩半都會試），走過去再關上，卡住時最多重新規劃 3 次。`pickup-nearby` 共用同一套走法。
+- **批次工作**：`tools/TaskTools`（`batch-dig`、`batch-place`、`inventory-transfer`）一次做一個玩家動作，間隔 250 毫秒，遇到第一個失敗就停。每一格之前先找摸得到、視線也到得了該方塊（放方塊時是要貼的那一面）而且站得住的位置走過去；實際點擊由 `BlockTools.breakBlock`／`placeHeld` 處理，並確認伺服器留下了結果。`batch-dig` 不挖旁邊有岩漿、或範圍外上方有沙／礫石的方塊，依 `ItemStack.getDestroySpeed` 與 `isCorrectToolForDrops` 選工具。`inventory-transfer` 整疊用 Shift 點擊，精確數量時拿起整疊再逐個右鍵放下，最後比對背包前後的數量。
+- **世界資訊**：`tools/WorldTools`（`world-time`、`scan-area`）只讀客戶端狀態。時間取自 26.x 的世界時鐘（`getOverworldClockTime`），能不能睡取自 `bed_rule` 環境屬性，月相取自 `moon_phase`；取樣兩次判斷時間有沒有在走。經過 ViaVersion、或剛死亡時，客戶端可能在下次更新前保留舊的時間。`scan-area` 判斷暗處的條件：殭屍能生在這個方塊上（`isValidSpawn`），且方塊光照不超過維度的怪物上限；「現在就夠暗」另外要求原始亮度 7 以下。
 - **合成與特殊介面**：`CraftTools` 從客戶端配方書（`ClientRecipeBook`）規劃，先用 `handlePlaceRecipe`，失敗時改用一般的視窗點擊手動擺材料；不會送出伺服器沒解鎖的配方。`WindowDetails` 在 `get-window` 加上玩家背包的格子範圍，以及熔爐、釀造台、鐵砧、附魔台、切石機、織布機、合成器的狀態；`click-window` 的 `option`、`toggle` 模式和原版畫面一樣按下它們的按鈕。
 - **設定畫面只給使用者**：`ScreenTools` 拒絕操作 `SettingsScreen`，AI 不能關掉 MCP、改埠號或關掉隱私保護。
 - **純文字優先**：畫面以元件為單位讀成文字（`ScreenTools` 走訪 `Screen` 的 renderables／children），按鈕以 Enter 觸發 `onPress`、輸入框以 `setValue` 填寫，和玩家操作走同一條路徑；只有要看外觀時才截圖。
@@ -55,7 +57,7 @@ ClientTickEvent.Pre ──► Movement（每 tick 重新按住移動鍵、沿 Pa
 | `.../game/` | `MessageLog`（純 Java）、`ChatCapture`、`ToastCapture`、`ClientThread`、`Texts`（Component 轉文字／tagged／JSON／按鈕）、`Items`（物品描述與 components SNBT）、`Digging`（挖掘進度，由 `MinecraftMixin` 在 `continueAttack` 每 tick 推進）、`EffectLog`（音效與粒子）、`Movement`（按鍵移動與沿路線的點走）、`PathFinder`（`move-to` 與 `pickup-nearby` 用的 A*） |
 | `.../chat/` | 聊天不簽章（取代 No Chat Reports；一律開啟，自己的 mixin 設定檔 `abmpt-advanceddummy-chat.mixins.json`）：`ClientPacketListenerMixin` 取消 `prepareKeyPair`／`setKeyPair`（沒有金鑰、沒有聊天 session，聊天與指令走原版的未簽章路徑）與 `handleLogin` 的不安全伺服器提示；`ChatTrustLevelMixin` 不加「不安全」「已修改」標記 |
 | `.../privacy/` | 減少對外連線（和 MCP 無關的獨立套件）：自己的進入點 `PrivacyClient`、設定 `privacy.properties`、mixin 設定檔 `abmpt-advanceddummy-privacy.mixins.json`（以 `PrivacyMixinPlugin` 依設定決定是否套用）、取代帳號服務的 `LocalUserApiService` |
-| `.../tools/` | 各組工具：`StatusTools`、`ConnectionTools`、`ChatTools`、`WindowTools`、`HudTools`、`ItemTools`、`BlockTools`、`EntityTools`、`EffectTools`、`ScreenTools`（畫面、Dialog、鐵砧）、`BookTools`、`MoveTools`（`move-to`、`press-keys`、`pickup-nearby`）、`CraftTools`（`craft`）、`ScreenshotTool`；`WindowDetails`（`get-window` 的特殊介面狀態）；`PlayerState`（bot-status 的效果、屬性、冷卻）；共用輔助在 `ToolSupport` |
+| `.../tools/` | 各組工具：`StatusTools`、`ConnectionTools`、`ChatTools`、`WindowTools`、`HudTools`、`ItemTools`、`BlockTools`、`EntityTools`、`EffectTools`、`ScreenTools`（畫面、Dialog、鐵砧）、`BookTools`、`MoveTools`（`move-to`、`press-keys`、`pickup-nearby`）、`TaskTools`（`batch-dig`、`batch-place`、`inventory-transfer`）、`WorldTools`（`world-time`、`scan-area`）、`CraftTools`（`craft`）、`ScreenshotTool`；`WindowDetails`（`get-window` 的特殊介面狀態）；`PlayerState`（bot-status 的效果、屬性、冷卻）；共用輔助在 `ToolSupport` |
 | `src/test/` | JUnit 單元測試（不需要遊戲）：協定、HTTP 檢查、訊息紀錄、MCP 服務在同一個埠重新啟動、設定預設值、動作紀錄、MCP 用戶端設定片段 |
 | `tools/McDevSetup.java` | 從 Mojang 下載客戶端、函式庫（與 assets）到 `.mc/` |
 | `tools/run-neoforge.ps1` | 啟動 NeoForge 開發用客戶端 |
