@@ -1,11 +1,13 @@
-# POC 實測
+# POC 實測（Fabric 時期）
+
+> 這是 Fabric 版的 POC 紀錄；NeoForge 下的補測見 `decisions/neoforge.md`，之後的工具實測見 `verification/plugin-dev-tools.md`、`verification/gameplay-tools.md`。
 
 2026-12-10 ｜ 基於 commit：57fbbf5
 
 ## 環境
 - Windows 11、Zulu JDK 25.0.4.1、Maven 3.10.0。
 - 客戶端：Minecraft 26.3 + Fabric Loader 0.20.1 + Fabric API 0.169.0+26.3 + No Chat Reports 26.3-v2.21.3，以 `tools/run-client.ps1` 啟動（離線帳號 AdvDummy）。
-- 伺服器：ABMPT 實例 `advdummy-poc`（Paper 26.2-135、FreedomChat 1.7.9、ViaVersion 5.12.3-SNAPSHOT，遊戲埠 65011）。ViaVersion 5.12.3 已含 `Protocol26_2To26_3`。測完已停機（未刪除）。
+- 伺服器：ABMPT 測試伺服器（Paper 26.2-135、FreedomChat 1.7.9、ViaVersion 5.12.3-SNAPSHOT）。ViaVersion 5.12.3 已含 `Protocol26_2To26_3`。測完已停機（未刪除）。
 
 ## 結果
 - `mvn package`：單元測試 11 項通過（McpProtocol 4、HttpGuard 4、MessageLog 3）。

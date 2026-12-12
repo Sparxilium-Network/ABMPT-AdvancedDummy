@@ -6,7 +6,7 @@
 新增的工具與參數：`list-entities` 顯示實體（text/item/block_display、interaction）、`list-inventory`／`get-window` 的 `details`（components）、`bot-status` 玩家狀態、`click-window` 的 `mode`、`read-effects`、`get-screen`／`click-screen`／`fill-screen`、`read-book`／`edit-book`、`move-to`／`press-keys`。
 
 ## 方法
-開發用客戶端（26.3）連 ABMPT `advdummy-poc`（Paper 26.2 + ViaVersion），測試資料從伺服器主控台建立（summon、give、effect、playsound、particle、dialog show、setblock、kick）。全程只用文字工具，沒有截圖。
+開發用客戶端（26.3）連 ABMPT 測試伺服器（Paper 26.2 + ViaVersion），測試資料從伺服器主控台建立（summon、give、effect、playsound、particle、dialog show、setblock、kick）。全程只用文字工具，沒有截圖。
 
 ## 結果
 | 項目 | 測試 | 結果 |

@@ -17,5 +17,5 @@
 - 正版模式且 `enforce-secure-profile=true` 的伺服器可能拒絕聊天（沒有聊天 session）。使用者選擇不處理。
 
 ## 實測（2026-12-10）
-- 開發用客戶端（離線帳號 AdvDummy）連 ABMPT `advdummy-poc`：mixin 全部套用、遊戲正常啟動；`send-chat` 一般聊天與 `run-command /msg`（有可簽章引數）都正常送達。
+- 開發用客戶端（離線帳號 AdvDummy）連 ABMPT 測試伺服器：mixin 全部套用、遊戲正常啟動；`send-chat` 一般聊天與 `run-command /msg`（有可簽章引數）都正常送達。
 - 未驗證：正版帳號（確認不取金鑰、不送 session）、警告標記實際隱藏的畫面（需要另一個簽章玩家）。

@@ -1,6 +1,6 @@
 # 開發說明
 
-> 最後修改：2026-12-13 ｜ 基於 commit：1b22f88
+> 最後修改：2026-12-13 ｜ 基於 commit：1686031
 
 [English](PROJECT-DEV.md) ｜ 繁體中文
 
@@ -82,7 +82,7 @@ mvn package                                # 編譯、單元測試，輸出 targ
 
 `.github/workflows/build.yml` 在每次 push 到 `main` 時執行：
 
-1. 檢查 pom 版本是 `X.Y.Z-SNAPSHOT`，建置版本設為「pom 版本-run 編號」，例如 `1.0.1-SNAPSHOT-42`。jar 檔名、遊戲內顯示的版本（`neoforge.mods.toml`）與 release tag 都用這個版本。
+1. 檢查 pom 版本是 `X.Y.Z-SNAPSHOT`，建置版本設為「pom 版本-run 編號」，例如 `1.0.3-SNAPSHOT-42`。jar 檔名、遊戲內顯示的版本（`neoforge.mods.toml`）與 release tag 都用這個版本。
 2. 用 `tools/McDevSetup.java` 下載 Minecraft 客戶端與函式庫（只用來編譯，Mojang 的檔案不會被打包或發佈），執行 `mvn package` 與單元測試。
 3. jar 裡有 Minecraft 或 NeoForge 的類別時失敗，然後產生 `SHA256SUMS`。
 4. 建立 GitHub pre-release（附 jar 與檢查碼，標題附台灣日期），只保留最新 10 個 `X.Y.Z-SNAPSHOT-N` pre-release。

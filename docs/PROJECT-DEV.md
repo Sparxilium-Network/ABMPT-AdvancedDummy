@@ -1,6 +1,6 @@
 # Development Guide
 
-> Last modified: 2026-12-13 | Base commit: 1b22f88
+> Last modified: 2026-12-13 | Base commit: 1686031
 
 English | [繁體中文](PROJECT-DEV.zh-TW.md)
 
@@ -82,7 +82,7 @@ mvn package                                # compile, run unit tests, write targ
 
 `.github/workflows/build.yml` runs on every push to `main`:
 
-1. Checks that the pom version is `X.Y.Z-SNAPSHOT` and sets the build version to `<pom version>-<run number>`, for example `1.0.1-SNAPSHOT-42`. The jar name, the version shown in game (`neoforge.mods.toml`) and the release tag all use it.
+1. Checks that the pom version is `X.Y.Z-SNAPSHOT` and sets the build version to `<pom version>-<run number>`, for example `1.0.3-SNAPSHOT-42`. The jar name, the version shown in game (`neoforge.mods.toml`) and the release tag all use it.
 2. Downloads the Minecraft client and libraries with `tools/McDevSetup.java` (only for compiling; nothing from Mojang is packaged or published) and runs `mvn package` with the unit tests.
 3. Fails if the jar contains Minecraft or NeoForge classes, then writes `SHA256SUMS`.
 4. Creates a GitHub pre-release with the jar and checksums (title with the Taiwan date) and keeps only the 10 newest `X.Y.Z-SNAPSHOT-N` pre-releases.

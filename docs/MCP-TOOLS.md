@@ -1,6 +1,6 @@
 # MCP Tools
 
-> Last modified: 2026-12-13 | Base commit: 1b22f88
+> Last modified: 2026-12-13 | Base commit: 1686031
 
 English | [繁體中文](MCP-TOOLS.zh-TW.md)
 
