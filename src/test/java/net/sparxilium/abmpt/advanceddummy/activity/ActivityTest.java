@@ -61,4 +61,25 @@ class ActivityTest {
         Activity.onToolCall("use-item", JsonParser.parseString("{}").getAsJsonObject());
         assertTrue(said.isEmpty());
     }
+
+    @Test
+    void leavingMcpModeStopsTheBackgroundJob() {
+        List<String> stopped = new ArrayList<>();
+        assertTrue(Activity.toggleKey()); // 進入 MCP 模式
+        Activity.jobStarted(() -> stopped.add("stop"));
+        assertTrue(Activity.jobRunning());
+        assertTrue(Activity.locked());
+        assertTrue(Activity.toggleKey()); // 使用者退出 MCP 模式
+        assertEquals(List.of("stop"), stopped);
+        assertFalse(Activity.locked());
+        Activity.jobEnded();
+        assertFalse(Activity.jobRunning());
+    }
+
+    @Test
+    void readOnlyToolsAreKnown() {
+        assertTrue(Activity.readOnly("job-status"));
+        assertTrue(Activity.readOnly("read-chat"));
+        assertFalse(Activity.readOnly("batch-dig"));
+    }
 }

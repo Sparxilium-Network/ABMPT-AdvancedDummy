@@ -13,5 +13,5 @@
 | `verification/privacy.md` | 用 JFR 錄 socket 比較開關前後的對外連線 | privacy, jfr, network, verification |
 | `verification/plugin-dev-tools.md` | 插件開發輔助工具實測：顯示實體、components、玩家狀態、點擊方式、音效粒子、書、Dialog、鐵砧、移動、死亡與斷線畫面 | dialog, anvil, book, movement, sound, particle, display, components, effects, screen |
 | `decisions/window-brand.md` | 視窗圖示與標題換成 ABMPT Advanced Dummy、顯示 MCP 狀態；圖示與標題各自的顯示時機、自訂圖示（拖曳匯入、custom-icon.png） | window, icon, title, brand, taskbar |
-| `decisions/gameplay-tools.md` | 合成（配方書優先、手動擺）、特殊介面文字化、move-to 尋路與 dig、place-block 失敗原因、pickup-nearby；第二批 world-time、scan-area、開門與安全移動、batch-dig、batch-place、inventory-transfer | craft, recipe, furnace, enchanting, pathfinding, a-star, dig, place-block, pickup, doors, batch, transfer, time, scan |
-| `verification/gameplay-tools.md` | 合成、18 種特殊方塊、尋路、挖路、放置失敗原因、撿物；第二批時間、地形、門、安全移動、批次挖放、搬物品的實測與未驗證項目 | craft, pathfinding, place-block, pickup, batch, doors, verification |
+| `decisions/gameplay-tools.md` | 合成（配方書優先、手動擺）、特殊介面文字化、move-to 尋路與 dig、place-block 失敗原因、pickup-nearby；第二批 world-time、scan-area、開門與安全移動、batch-dig、batch-place、inventory-transfer；batch-dig 智慧模式（plan／background、job-status、job-stop） | craft, recipe, furnace, enchanting, pathfinding, a-star, dig, place-block, pickup, doors, batch, transfer, time, scan, job, background, smart-dig |
+| `verification/gameplay-tools.md` | 合成、18 種特殊方塊、尋路、挖路、放置失敗原因、撿物；第二批時間、地形、門、安全移動、批次挖放、搬物品；智慧挖掘模式的實測與未驗證項目 | craft, pathfinding, place-block, pickup, batch, doors, verification |

@@ -27,6 +27,7 @@ public final class McpProtocol {
     private final Map<String, Tool> tools = new LinkedHashMap<>();
     private final Consumer<String> errorLog;
     private volatile BiConsumer<String, JsonObject> callListener;
+    private volatile java.util.function.BiFunction<String, JsonObject, String> callGate;
 
     public McpProtocol(String serverName, String serverVersion, String instructions, Consumer<String> errorLog) {
         this.serverName = serverName;
@@ -38,6 +39,11 @@ public final class McpProtocol {
     /** 每次工具呼叫（執行前）通知，給動作紀錄與輸入鎖定使用。 */
     public void setCallListener(BiConsumer<String, JsonObject> listener) {
         this.callListener = listener;
+    }
+
+    /** 呼叫工具前的檢查：回傳 null 表示放行，否則回傳拒絕的原因（工具不會執行，也不會通知 listener）。 */
+    public void setCallGate(java.util.function.BiFunction<String, JsonObject, String> gate) {
+        this.callGate = gate;
     }
 
     public void register(Tool tool) {
@@ -117,6 +123,11 @@ public final class McpProtocol {
         if (tool == null) return error(id, -32602, "Unknown tool: " + name);
         JsonObject args = params.has("arguments") && params.get("arguments").isJsonObject()
                 ? params.getAsJsonObject("arguments") : new JsonObject();
+        var gate = callGate;
+        if (gate != null) {
+            String refused = gate.apply(name, args);
+            if (refused != null) return result(id, ToolResult.error(refused).toJson());
+        }
         BiConsumer<String, JsonObject> listener = callListener;
         if (listener != null) {
             try {

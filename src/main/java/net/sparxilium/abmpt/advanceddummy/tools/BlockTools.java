@@ -185,6 +185,10 @@ public final class BlockTools {
                 ? Vec3.atCenterOf(pos).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5)
                 : Vec3.atCenterOf(pos);
         Vec3 eye = mc.player.getEyePosition();
+        if (face != null && !facesEye(pos, face, eye)) {
+            throw new ToolException("The " + face.getName() + " side of " + id(mc.level.getBlockState(pos)) + " at " + at(pos)
+                    + " faces away from the player (it cannot be seen from here).");
+        }
         Vec3 end = target.add(target.subtract(eye).normalize().scale(0.01));
         BlockHitResult ray = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
         if (ray.getType() == HitResult.Type.BLOCK && !ray.getBlockPos().equals(pos)) {
@@ -196,6 +200,12 @@ public final class BlockTools {
         Direction d = face != null ? face : faceToward(mc, pos);
         Vec3 hit = Vec3.atCenterOf(pos).add(d.getStepX() * 0.5, d.getStepY() * 0.5, d.getStepZ() * 0.5);
         return new BlockHitResult(hit, d, pos, false);
+    }
+
+    /** 眼睛在 pos 的 face 那一面的外側（真人只看得到朝向自己的面）。 */
+    static boolean facesEye(BlockPos pos, Direction face, Vec3 eye) {
+        Vec3 c = Vec3.atCenterOf(pos).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+        return (eye.x - c.x) * face.getStepX() + (eye.y - c.y) * face.getStepY() + (eye.z - c.z) * face.getStepZ() > 0.001;
     }
 
     /**

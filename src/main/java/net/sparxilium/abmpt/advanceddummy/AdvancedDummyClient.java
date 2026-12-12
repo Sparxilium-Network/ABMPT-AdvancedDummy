@@ -93,6 +93,8 @@ public final class AdvancedDummyClient {
         new EffectTools().register(protocol);
         new WorldTools().register(protocol);
         new TaskTools(log).register(protocol);
+        TaskTools.registerJobs(protocol, log);
+        protocol.setCallGate(TaskTools::refuseDuringJob);
         new ScreenTools(log).register(protocol);
         new BookTools(log).register(protocol);
         new MoveTools(log).register(protocol);

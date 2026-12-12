@@ -65,14 +65,33 @@ public final class TaskTools {
 
     public void register(McpProtocol p) {
         p.register(new Tool("batch-dig",
-                "Break every block in a box (corners x1/y1/z1 and x2/y2/z2, at most " + MAX_BLOCKS + " blocks to break), top layer "
-                        + "first and nearest first, like a player: walks within reach (path-finding), turns, digs. Picks the fastest "
-                        + "suitable tool from the inventory for each block (swapping it into the selected hotbar slot), skips tools "
-                        + "about to break, then picks up the drops. Stops at the first block it cannot break or reach, or that would "
-                        + "release lava or drop sand/gravel from above, and says why. Air and liquids are skipped.",
-                formatParam(withBot(pacing(region(Schema.object(), true))
-                        .stringArray("blocks", "Only these block ids (\"*\" matches any text, e.g. \"*_ore\"). Default: every block.", false)
-                        .bool("tool", "Switch to the best tool from the inventory. Default true; false digs with what is in hand.", false)
+                "Break every block in a box like a player: walks within reach (path-finding), turns, digs, picks the fastest suitable "
+                        + "tool from the inventory (swapping it into the selected hotbar slot), then picks up the drops. Three modes. "
+                        + "mode run (default): corners x1/y1/z1 and x2/y2/z2, at most " + MAX_BLOCKS + " blocks, top layer first and "
+                        + "nearest first; returns when done and stops at the first block it cannot break or reach, or that would "
+                        + "release lava or drop sand/gravel from above (air and liquids are skipped). mode plan and background "
+                        + "(smart mode, for big areas such as a whole chunk): give only x1/z1/x2/z2 (at most " + DigJob.MAX_SIDE + " x "
+                        + DigJob.MAX_SIDE + "); the player's feet are the bottom, and it clears up (1-4, default 4) layers from the feet "
+                        + "up plus down (0-1, default 0) layer below, at most " + DigJob.MAX_WORK + " blocks. The player must stand "
+                        + "inside the area or next to it. plan only reads: blocks, water/lava to fill, walls it will keep, tools, time "
+                        + "estimate. background starts the work and returns at once; the game then digs on its own (no more calls "
+                        + "needed): it walks with at most a 1-block drop so it can always walk back, fills water and lava inside "
+                        + "the area with blocks from the inventory before digging next to them, keeps a wall wherever water or lava "
+                        + "is outside the area, leaves the floor where there is a hole below, and stops on damage or when the tool "
+                        + "is about to break. Follow it with job-status, stop it with job-stop. While it runs only reading tools, "
+                        + "send-chat, job-status and job-stop work.",
+                formatParam(withBot(pacing(Schema.object()
+                        .integer("x1", "First corner x.", true).integer("y1", "First corner y (mode run only).", false)
+                        .integer("z1", "First corner z.", true).integer("x2", "Opposite corner x.", true)
+                        .integer("y2", "Opposite corner y (mode run only).", false).integer("z2", "Opposite corner z.", true))
+                        .enumeration("mode", "run (default): dig the box now and return when done. plan: read the area and "
+                                + "report what background would do. background: start the smart job and return at once.", false,
+                                "run", "plan", "background")
+                        .integer("up", "plan/background: layers to clear from the feet up, 1-4. Default 4.", false)
+                        .integer("down", "plan/background: layers to dig below the feet, 0-1. Default 0.", false)
+                        .stringArray("blocks", "mode run: only these block ids (\"*\" matches any text, e.g. \"*_ore\"). Default: every block.", false)
+                        .bool("tool", "mode run: switch to the best tool from the inventory. Default true; false digs with what is "
+                                + "in hand. The smart mode always picks the tool.", false)
                         .bool("pickup", "Pick up the drops afterwards. Default true.", false))).build(),
                 a -> batchDig(new Args(a))));
         p.register(new Tool("batch-place",
@@ -103,6 +122,21 @@ public final class TaskTools {
                 a -> transfer(new Args(a))));
     }
 
+    /** 背景工作的 job-status、job-stop。 */
+    public static void registerJobs(McpProtocol p, MessageLog log) {
+        DigJob.register(p, log);
+    }
+
+    /** 每個 client tick 呼叫：背景工作期間監看血量（受傷後很快回血也抓得到）。 */
+    public static void tickJobs(Minecraft mc) {
+        DigJob.tick(mc);
+    }
+
+    /** 背景工作進行中時拒絕會動到角色的工具；放行時回傳 null。 */
+    public static String refuseDuringJob(String tool, com.google.gson.JsonObject args) {
+        return DigJob.refuse(tool, args);
+    }
+
     // ---- 共用 ----
 
     /**
@@ -114,22 +148,26 @@ public final class TaskTools {
     record Look(BlockPos pos, Direction face) {}
 
     private static String reachAndSee(List<Look> looks, Set<BlockPos> avoid, long deadline) throws Exception {
+        return reachAndSee(looks, avoid, MoveTools.Safety.basic(false), deadline);
+    }
+
+    static String reachAndSee(List<Look> looks, Set<BlockPos> avoid, MoveTools.Safety safety, long deadline) throws Exception {
         if (onClient(() -> canWork(Minecraft.getInstance(), Minecraft.getInstance().player.getEyePosition(), looks))) return null;
         BlockPos vp = onClient(() -> viewpoint(Minecraft.getInstance(), looks, avoid));
         BlockPos main = looks.getFirst().pos();
         String res = vp != null
-                ? MoveTools.walk(vp.getX() + 0.5, vp.getZ() + 0.5, vp.getY(), 0.3, false, MoveTools.Safety.basic(false), true, deadline)
-                : MoveTools.walk(main.getX() + 0.5, main.getZ() + 0.5, null, 2.0, false, MoveTools.Safety.basic(false), true, deadline);
+                ? MoveTools.walk(vp.getX() + 0.5, vp.getZ() + 0.5, vp.getY(), 0.3, false, safety, true, deadline)
+                : MoveTools.walk(main.getX() + 0.5, main.getZ() + 0.5, null, 2.0, false, safety, true, deadline);
         if (onClient(() -> canWork(Minecraft.getInstance(), Minecraft.getInstance().player.getEyePosition(), looks))) return null;
         return "could not get to a spot within reach and in sight of " + BlockTools.at(main) + " (move-to: " + res + ")";
     }
 
     /** 從 eye 摸得到也看得到 looks 其中一個方塊（或它指定的那一面）。 */
-    private static boolean canWork(Minecraft mc, Vec3 eye, List<Look> looks) {
+    static boolean canWork(Minecraft mc, Vec3 eye, List<Look> looks) {
         return canWork(mc, eye, looks, mc.player.blockInteractionRange());
     }
 
-    private static boolean canWork(Minecraft mc, Vec3 eye, List<Look> looks, double reach) {
+    static boolean canWork(Minecraft mc, Vec3 eye, List<Look> looks, double reach) {
         for (Look l : looks) {
             if (new net.minecraft.world.phys.AABB(l.pos()).distanceToSqr(eye) > reach * reach) continue;
             if (l.face() == null ? BlockTools.visibleFrom(mc, eye, l.pos()) : faceClear(mc, eye, l.pos(), l.face())) return true;
@@ -139,6 +177,7 @@ public final class TaskTools {
 
     /** 從 eye 到 pos 的 face 那一面中心，中間沒有別的方塊擋住（點擊時伺服器也這樣檢查）。 */
     private static boolean faceClear(Minecraft mc, Vec3 eye, BlockPos pos, Direction face) {
+        if (!BlockTools.facesEye(pos, face, eye)) return false;
         Vec3 point = Vec3.atCenterOf(pos).add(face.getStepX() * 0.49, face.getStepY() * 0.49, face.getStepZ() * 0.49);
         var ray = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, point, net.minecraft.world.level.ClipContext.Block.OUTLINE,
                 net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
@@ -216,7 +255,7 @@ public final class TaskTools {
         });
     }
 
-    private static String gained(Map<String, Integer> before, Map<String, Integer> after) {
+    static String gained(Map<String, Integer> before, Map<String, Integer> after) {
         Map<String, Integer> diff = new TreeMap<>();
         for (var e : after.entrySet()) {
             int d = e.getValue() - before.getOrDefault(e.getKey(), 0);
@@ -228,6 +267,20 @@ public final class TaskTools {
     // ---- batch-dig ----
 
     private ToolResult batchDig(Args a) throws Exception {
+        String mode = a.optString("mode", "run");
+        switch (mode) {
+            case "plan" -> {
+                return DigJob.plan(a, log);
+            }
+            case "background" -> {
+                return DigJob.start(a, log);
+            }
+            case "run" -> {
+                if (!a.has("y1") || !a.has("y2")) throw new ToolException("mode run needs y1 and y2 (the box corners).");
+                if (a.has("up") || a.has("down")) throw new ToolException("up/down are for mode plan and background.");
+            }
+            default -> throw new ToolException("mode must be run, plan or background.");
+        }
         BlockPos[] b = box(a);
         List<String> filters = a.optStringList("blocks");
         boolean autoTool = a.optBool("tool", true);
@@ -341,7 +394,7 @@ public final class TaskTools {
     }
 
     /** 拿出挖這個方塊最快的工具（換到目前選的快捷欄格）；換了的話回傳工具 id。需在 client 執行緒呼叫。 */
-    private static String bestTool(Minecraft mc, BlockPos pos) throws ToolException {
+    static String bestTool(Minecraft mc, BlockPos pos) throws ToolException {
         BlockState state = mc.level.getBlockState(pos);
         Inventory inv = mc.player.getInventory();
         int bestSlot = -1;
@@ -362,7 +415,7 @@ public final class TaskTools {
     }
 
     /** 工具分數：能掉東西的優先，再比挖掘速度；快壞的工具不用。 */
-    private static double score(ItemStack s, BlockState state) {
+    static double score(ItemStack s, BlockState state) {
         if (!s.isEmpty() && s.isDamageableItem() && s.getMaxDamage() - s.getDamageValue() <= 1) return -1;
         boolean drops = !state.requiresCorrectToolForDrops() || (!s.isEmpty() && s.isCorrectToolForDrops(state));
         float speed = s.isEmpty() ? 1f : s.getDestroySpeed(state);
@@ -501,7 +554,7 @@ public final class TaskTools {
     }
 
     /** 可以貼著放的相鄰方塊（下面優先）。 */
-    private static List<Look> supports(Minecraft mc, BlockPos p) {
+    static List<Look> supports(Minecraft mc, BlockPos p) {
         List<Look> list = new ArrayList<>();
         for (Direction d : List.of(Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP)) {
             BlockPos n = p.relative(d);
@@ -559,7 +612,7 @@ public final class TaskTools {
         return null;
     }
 
-    private static boolean standable(Minecraft mc, BlockPos f) {
+    static boolean standable(Minecraft mc, BlockPos f) {
         var level = mc.level;
         for (BlockPos q : new BlockPos[] {f, f.above()}) {
             BlockState s = level.getBlockState(q);

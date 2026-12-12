@@ -24,7 +24,7 @@ public final class Activity {
     public static final long LOCK_MS = 15_000;
 
     /** 只讀取狀態、不改變遊戲的工具（聊天欄說明選「只有動作」時不說明）。 */
-    static final Set<String> READ_ONLY = Set.of("bot-status", "block-info", "find-blocks", "get-hud", "get-screen", "get-window",
+    static final Set<String> READ_ONLY = Set.of("bot-status", "block-info", "find-blocks", "get-hud", "get-screen", "get-window", "job-status",
             "list-entities", "list-inventory", "read-book", "read-chat", "read-effects", "scan-area", "screenshot", "wait-for-message", "world-time");
 
     /** 不顯示的參數：相容用、格式、連線位址（可能是內部 IP）、游標與逾時。 */
@@ -48,6 +48,8 @@ public final class Activity {
     private static volatile boolean released;
     private static volatile boolean mcpMode;
     private static volatile Announcer announcer;
+    private static volatile boolean jobRunning;
+    private static volatile Runnable releaseListener;
     private static String lastAnnounced = "";
     private static long lastAnnouncedMs;
     private static long lastServerMs;
@@ -86,6 +88,39 @@ public final class Activity {
         a.announce("[AI] " + text, toServer);
     }
 
+    /** 工具是否只讀取狀態、不改變遊戲。 */
+    public static boolean readOnly(String tool) {
+        return READ_ONLY.contains(tool);
+    }
+
+    /**
+     * 背景工作開始：工作期間一直算在 MCP 使用中（自動鎖定不會逾時解除）。使用者按切換鍵解除鎖定或退出 MCP 模式時，
+     * 會呼叫 onRelease（停止工作，把控制權還給使用者）。
+     */
+    public static void jobStarted(Runnable onRelease) {
+        releaseListener = onRelease;
+        lastCallNanos = System.nanoTime();
+        everCalled = true;
+        released = false;
+        jobRunning = true;
+    }
+
+    /** 背景工作結束：之後照一般的工具呼叫計算，15 秒後自動解除鎖定。 */
+    public static void jobEnded() {
+        jobRunning = false;
+        releaseListener = null;
+        lastCallNanos = System.nanoTime();
+    }
+
+    public static boolean jobRunning() {
+        return jobRunning;
+    }
+
+    private static void notifyRelease() {
+        Runnable r = releaseListener;
+        if (jobRunning && r != null) r.run();
+    }
+
     /** 最近的紀錄，舊的在前。 */
     public static List<Entry> recent() {
         return new ArrayList<>(entries);
@@ -105,6 +140,7 @@ public final class Activity {
 
     private static boolean autoLocked() {
         if (!everCalled || released) return false;
+        if (jobRunning) return true;
         return System.nanoTime() - lastCallNanos < TimeUnit.MILLISECONDS.toNanos(LOCK_MS);
     }
 
@@ -118,8 +154,10 @@ public final class Activity {
         if (mcpMode) {
             mcpMode = false;
             released = true;
+            notifyRelease();
         } else if (mode == ActivityConfig.LockMode.AUTO && autoLocked()) {
             released = true;
+            notifyRelease();
         } else {
             mcpMode = true;
         }
@@ -129,6 +167,7 @@ public final class Activity {
     /** 自動鎖定剩幾秒解除（MCP 模式或沒有自動鎖定時是 0）。 */
     public static int lockSecondsLeft() {
         if (mcpMode || ActivityConfig.get().lockMode() != ActivityConfig.LockMode.AUTO || !autoLocked()) return 0;
+        if (jobRunning) return (int) (LOCK_MS / 1000);
         long left = TimeUnit.MILLISECONDS.toNanos(LOCK_MS) - (System.nanoTime() - lastCallNanos);
         return (int) Math.max(1, (left + 999_999_999L) / 1_000_000_000L);
     }
@@ -189,5 +228,7 @@ public final class Activity {
         lastAnnouncedMs = 0;
         lastServerMs = 0;
         announcer = null;
+        jobRunning = false;
+        releaseListener = null;
     }
 }

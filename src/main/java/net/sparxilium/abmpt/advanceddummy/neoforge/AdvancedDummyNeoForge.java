@@ -51,6 +51,7 @@ public final class AdvancedDummyNeoForge {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ClientTickEvent.Pre.class, e -> Movement.INSTANCE.tick(Minecraft.getInstance()));
         bus.addListener(ClientTickEvent.Post.class, e -> WindowBrand.tick(Minecraft.getInstance()));
+        bus.addListener(ClientTickEvent.Post.class, e -> net.sparxilium.abmpt.advanceddummy.tools.TaskTools.tickJobs(Minecraft.getInstance()));
         bus.addListener(ClientTickEvent.Post.class, e -> {
             ChatCapture chat = AdvancedDummyClient.chat;
             if (chat != null) chat.tick(Minecraft.getInstance());

@@ -1,6 +1,6 @@
 # MCP 工具一覽
 
-> 最後修改：2026-12-13 ｜ 基於 commit：834dc2b
+> 最後修改：2026-12-13 ｜ 基於 commit：1b22f88
 
 [English](MCP-TOOLS.md) ｜ 繁體中文
 
@@ -14,8 +14,8 @@
 - **正規表示式**：`match`／`expect` 使用 **Java** 正規表示式（TestDummy 是 JavaScript，一般寫法相同），比對去掉顏色後的純文字。
 - **訊息紀錄**：最多 500 筆，類型 `chat`、`system`、`actionbar`、`title`、`subtitle`、`event`（spawn、disconnected、death、respawn、kick，以及右上角提示 `toast [advancement/task] 標題: 說明`、`toast [tutorial] ...`、`toast [recipe] New recipes unlocked: Stone Bricks (minecraft:stone_bricks)`（同一個 tick 解鎖的配方合併成一則）、`toast [system] ...`）。`send-chat`／`run-command` 回傳的 `cursor` 可以當作 `sinceId`。
 - **按鈕**：有點擊、懸停或 insertion 的訊息，會在下方列出 `button [n] "文字" run_command /x (hover: ...)`。
-- **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`、`pickup-nearby`、`batch-dig`、`batch-place`、`inventory-transfer`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
-- **像玩家一樣**：`move-to`／`press-keys` 用按鍵走路（`move-to` 會在已載入範圍內尋路繞過障礙，遠距離可用 `run-command tp`）。對方塊與實體的動作會先轉頭看向目標，並照玩家的觸及距離（生存 3／4.5 格，創造 5 格）與視線檢查；超出或被擋住時回報原因，不會像作弊一樣直接送封包。
+- **`format`**：讀取文字的工具（`run-command`、`read-chat`、`wait-for-message`、`click-chat`、`list-inventory`、`get-window`、`click-window`、`get-hud`、`interact-*`、`use-item`、`trade`、`fish`、`list-entities`、`get-screen`、`click-screen`、`fill-screen`、`read-book`、`edit-book`、`move-to`、`press-keys`、`pickup-nearby`、`batch-dig`、`batch-place`、`inventory-transfer`、`job-status`、`job-stop`）接受 `format`：`plain`（預設）或 `tagged`，以 `<gold>`、`<bold>` 等標籤標出顏色與樣式（`<` 本身寫成 `\<`）。
+- **像玩家一樣**：`move-to`／`press-keys` 用按鍵走路（`move-to` 會在已載入範圍內尋路繞過障礙，遠距離可用 `run-command tp`）。對方塊與實體的動作會先轉頭看向目標，並照玩家的觸及距離（生存 3／4.5 格，創造 5 格）與視線檢查（只能點朝向玩家的那一面，不會點到方塊背面）；超出或被擋住時回報原因，不會像作弊一樣直接送封包。
 - **純文字優先**：畫面（Dialog、鐵砧、確認、斷線、死亡、書本）用 `get-screen` 讀成文字，不需要截圖；`screenshot` 只在要看畫面外觀時使用。
 - **聊天長度**：`send-chat`、`run-command`、`click-chat` 送出的內容最多 256 字（含開頭的 `/`），和聊天欄相同；超過時伺服器會斷線，所以直接回錯誤。很長的設定指令請從伺服器主控台執行。
 
@@ -62,7 +62,9 @@
 | `edit-book` | `pages`（最多 100 頁、每頁 1024 字）、`title`（最多 32 字，簽名）、`waitMs`、`format` | **TestDummy 沒有的功能。** 書寫主手或副手的書與羽毛筆（像在書本畫面打字後按完成）；有 `title` 時簽名成成書。回傳之後的書。 |
 | `move-to` | `x`、`z`、`y`（選填）、`sprint`、`dig`、`path`（預設 true）、`doors`（預設 true）、`closeDoors`（預設 true）、`avoidWater`、`maxDrop`（0–3，預設 3）、`avoidMobs`（0–16，預設 0）、`tolerance`（預設 0.5）、`timeoutMs`（預設 30000）、`format` | **TestDummy 沒有的功能。** 用按鍵走到 x/z（不是傳送：壓力板、區域插件、反作弊看到的是正常移動）。在已載入範圍內尋路：走路（含斜走）、跳上一格、往下掉最多三格，避開岩漿、火、仙人掌、岩漿塊、甜莓叢、蜘蛛網和細雪。路上有木門、柵欄門時會打開穿過去（順著門的方向，不會從側面），過去後關上；鐵門當成牆；`doors: false` 把所有門都當成牆。安全選項：`avoidWater` 不走進水裡，`maxDrop` 限制每次往下掉幾格，`avoidMobs` 在有別條路時離敵對生物這麼多格以上（位置在規劃時取樣；真的只能經過時結果會說明）。`dig: true` 會挖開擋路的軟方塊（樹葉、原木、泥土、沙；不挖容器、門、硬石頭，以及上面有沙或礫石的方塊）。卡住時重新規劃，最多 3 次。找不到完整路線時走到最近能到的地方並回報 "partial"（會列出可能擋住路線的安全選項）。`path: false` 照直線走。回傳結果（含開關了幾扇門、挖了幾塊）、最後位置與訊息。 |
 | `pickup-nearby` | `radius`（預設 8，最多 24）、`item`、`max`（預設 20）、`dig`、`timeoutMs`（預設 60000）、`format` | **TestDummy 沒有的功能。** 由近到遠走到附近的掉落物旁讓遊戲撿起（和 `move-to` 一樣會尋路）。回傳撿進背包的東西，以及走不到的掉落物。 |
-| `batch-dig` | `x1`、`y1`、`z1`、`x2`、`y2`、`z2`、`blocks`、`tool`（預設 true）、`pickup`（預設 true）、`intervalMs`（預設 250）、`timeoutMs`（預設 120000，最多 600000）、`format` | **TestDummy 沒有的功能。** 挖掉一個範圍內的所有方塊（最多 512 塊；跳過空氣和液體；`blocks` 可限定方塊 id，支援 `*`，例如 `*_ore`）。由上層往下、由近到遠；每一塊都先走到摸得到、看得到的位置（會尋路），`tool` 開著時從背包挑最快又能掉落物品的工具換到目前選的快捷欄格（快壞的工具不用）。遇到第一個走不到或挖不掉的方塊、挖了會讓岩漿流進來、或範圍外上方的沙／礫石會掉下來時就停下並說明原因。挖完撿起掉落物。回傳挖了幾塊、用過的工具、背包多了什麼、位置與訊息。用同一個範圍再呼叫一次會接著挖。 |
+| `batch-dig` | `x1`、`z1`、`x2`、`z2`、`y1`、`y2`（`run` 模式）、`mode`（`run`／`plan`／`background`）、`up`（1–4，預設 4）、`down`（0–1，預設 0）、`blocks`（`run` 模式）、`tool`（預設 true）、`pickup`（預設 true）、`intervalMs`（預設 250）、`timeoutMs`、`format` | **TestDummy 沒有的功能。** 像玩家一樣挖掉一個範圍內的方塊。`mode: run`（預設）：範圍是 x1/y1/z1–x2/y2/z2，最多 512 塊，挖完才回傳。由上層往下、由近到遠；每一塊都先走到摸得到、看得到的位置（會尋路），`tool` 開著時從背包挑最快又能掉落物品的工具換到目前選的快捷欄格（快壞的工具不用）。遇到第一個走不到或挖不掉的方塊、挖了會讓岩漿流進來、或範圍外上方的沙／礫石會掉下來時就停下並說明原因；空氣和液體跳過。`blocks` 可限定方塊 id，支援 `*`，例如 `*_ore`。挖完撿起掉落物。用同一個範圍再呼叫一次會接著挖。`timeoutMs` 預設 120000，最多 600000。`mode: plan`／`background` 是給大範圍（最多 64 × 64、4096 塊）用的智慧模式，見[智慧模式](#智慧模式batch-dig-planbackground)。 |
+| `job-status` | `format` | **TestDummy 沒有的功能。** 背景工作的進度：執行中／完成／停止與原因、挖了幾塊與填了幾格水／岩漿、還剩多少與預估時間、正在做什麼、留著當牆或地板的方塊（與原因）、做不到的格子、用過的工具、背包多了什麼、血量與飢餓、位置，以及上次 `job-status` 之後收到的訊息。 |
+| `job-stop` | `format` | **TestDummy 沒有的功能。** 立刻停止背景工作（放開按鍵、取消挖掘），回傳最後的狀態。 |
 | `batch-place` | `positions`（`"x y z"` 字串）或 `x1`…`z2`（一個範圍）、`item`、`intervalMs`（預設 250）、`timeoutMs`（預設 120000，最多 600000）、`format` | **TestDummy 沒有的功能。** 像玩家一樣在最多 512 個位置放方塊，用座標清單就能蓋地板、牆、橋、樓梯。順序：低的先放，而且一律挑旁邊已經有方塊可貼的位置。會走到摸得到、看得到要貼的那一面的位置；手上那疊用完時從背包補；自己站在要放的位置時會先讓開。已經是該方塊的位置跳過。遇到第一個放不了的位置（被佔住、沒有可貼的面、方塊用完、伺服器拒絕）就停下並說明原因。 |
 | `inventory-transfer` | `direction`（`take` / `store`）、`x`、`y`、`z`（選填）、`items`、`count`、`keepOpen`、`format` | **TestDummy 沒有的功能。** 在背包和容器之間搬物品。給 x/y/z 時會走過去自己打開容器、搬完關上；沒給時用目前開著的視窗。`items` 限定物品（id 完全相同的優先，否則比對 id 或自訂名稱的一部分）；`count` 剛好搬這麼多個（只能搭配一種物品，必要時拆疊）。`store` 沒給 `items` 時只搬主背包，不動快捷欄、盔甲和副手。回傳實際搬了什麼（以背包前後比對），數量不夠或空間不足時會說明。 |
 | `world-time` | （無） | **TestDummy 沒有的功能。** 第幾天、時間（刻數與時鐘）、白天或夜晚（雷雨時白天也算暗）、天氣、月相、現在能不能睡覺、距離日落和距離可以睡覺（或還能睡多久）的時間，以及時間有沒有在走（隔半秒取樣兩次，看得出日夜循環被關掉）。 |
@@ -70,3 +72,30 @@
 | `press-keys` | `keys`（`forward`、`back`、`left`、`right`、`jump`、`sneak`、`sprint`）、`durationMs`（預設 500）、`format` | **TestDummy 沒有的功能。** 同時按住幾個移動鍵一段時間（跳一下、蹲下、側移）。先用 `look` 轉向。回傳位置變化與訊息。 |
 | `read-effects` | `sinceId`、`types`（`sound`／`particle`）、`match`、`maxDistance`、`limit`（預設 50）、`timeoutMs` | **TestDummy 沒有的功能。** 伺服器送來的音效與粒子（不含客戶端自己的腳步聲與環境音），檢查插件有沒有播放：id、類別、音量、音高／數量、範圍、速度、位置、距離、音效跟隨的實體。最多保留 1000 筆，和訊息紀錄分開。 |
 | `screenshot` | `scale`（0.05–1，預設 0.5）、`x`、`y`、`width`、`height` | **TestDummy 沒有的功能。** 擷取遊戲畫面（含 GUI），可裁切與縮小，以 PNG 圖片回傳。視窗最小化時無法截圖（不會繪製畫面），在背景沒有焦點則可以。只在需要看畫面時使用。 |
+
+## 智慧模式（batch-dig plan／background）
+
+用一次呼叫挖空一大片範圍（例如一整個區塊）。AI 先用 `mode: plan` 呼叫 `batch-dig` 看會發生什麼，再用同樣的參數加 `mode: background` 開始。這次呼叫會立刻回傳，之後由遊戲自己做；AI 只要用 `job-status` 查進度（或用 `job-stop` 停止）。
+
+**範圍**：只給 `x1`、`z1`、`x2`、`z2`（最多 64 × 64）。玩家腳的高度是底部：從腳往上清 `up` 層（1–4，預設 4），往下挖 `down` 層（0–1，預設 0）。要挖或填的方塊最多 4096 塊。開始時玩家必須站在範圍裡面或旁邊一格的地上，確保一開始就摸得到工作。
+
+**不會卡住**：所有動作都在腳下 1 格到頭上 4 格之間。走路最多往下掉 1 格，而遊戲裡一定跳得上 1 格，所以永遠走得回去。挑下一格時，先挑站在原地就摸得到的（高的先挖），否則挑最近、而且有一面露出來的方塊，所以一定是從腳下已經挖空的地方往外擴。
+
+**水和岩漿**：
+- 範圍裡面的：要挖到它旁邊之前，先用背包裡的方塊（圓石、深板岩圓石、泥土、地獄岩、石頭等；挖出來的圓石也算）把它填掉，水源優先，再把填進去的方塊挖掉。被石頭包住的水，在沒有其他事可做時會從一側打開，等水流到摸得到的地方再填掉。被包住的岩漿一律不打開：岩漿留著，周圍的方塊留著當牆。
+- 範圍外面的：旁邊是範圍外水或岩漿的那一格不挖，留著當牆，水和岩漿不會流進來。
+
+**留著不挖的方塊**：旁邊是範圍外水或岩漿的（牆）、最底層下面不是實心方塊的（地板，避免挖出通往洞穴的洞）、有內容或資料的方塊（箱子、熔爐、告示牌等）、挖不掉的方塊、含水的方塊。`plan` 和 `job-status` 會列出這些方塊與原因。
+
+**會停下的情況**：玩家受傷（每個 tick 監看血量）、正在用的工具剩 10 次以下、伺服器把方塊放回去（保護插件）、範圍最上層上面的沙或礫石會掉下來、連續 20 格走不到、時間用完（`timeoutMs`，預設 2 小時，最多 4 小時）、呼叫 `job-stop`、使用者把控制權拿回去（退出 MCP 模式／解除鎖定）。走不到的格子在最後會再試一次。背包滿了不會停，掉落物留在地上。全部做完後撿起掉落物。
+
+**執行期間**遊戲仍算在 MCP 使用中，輸入鎖定和一般工具呼叫一樣維持。只能用只讀的工具、`send-chat`、`job-status`、`job-stop`，以及 `mode: plan` 的 `batch-dig`；其他工具一律拒絕並說明原因。一次只能有一個工作。
+
+常見用法：
+
+```text
+batch-dig {"mode":"plan","x1":0,"z1":0,"x2":15,"z2":15,"up":4,"down":1}
+batch-dig {"mode":"background","x1":0,"z1":0,"x2":15,"z2":15,"up":4,"down":1}
+job-status {}        （每一兩分鐘查一次）
+job-stop {}          （需要時才用）
+```
